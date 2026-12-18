@@ -21,6 +21,17 @@ final class LoginTest extends WebIntegrationTestCase
     }
 
     #[Test]
+    public function theLoginPageLoadsTheStylesheetAndTheImportMap(): void
+    {
+        $this->client->request('GET', '/login');
+
+        self::assertResponseIsSuccessful();
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('/assets/styles/app', $html);
+        self::assertStringContainsString('type="importmap"', $html);
+    }
+
+    #[Test]
     public function anonymousVisitorsAreSentToTheLogin(): void
     {
         $this->client->request('GET', '/me');
