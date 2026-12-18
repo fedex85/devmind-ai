@@ -42,3 +42,4 @@ services:
     App\Organization\Domain\MembershipRepository: '@App\Organization\Infrastructure\Persistence\Doctrine\DoctrineMembershipRepository'
     App\Project\Domain\ProjectRepository: '@App\Project\Infrastructure\Persistence\Doctrine\DoctrineProjectRepository'
     App\Project\Domain\ProjectEventLog: '@App\Project\Infrastructure\Persistence\Mongo\MongoProjectEventLog'
+    App\Git\Domain\RepositoryReader: '@App\Git\Infrastructure\GitHub\GitHubRepositoryReader'
