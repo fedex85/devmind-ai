@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@source "../../templates";
+
+/*
+ * Tokens de la propuesta visual B («consola oscura compacta»). Son provisionales: el dashboard se
+ * rediseñará más adelante, y cambiar estos valores restyla toda la interfaz sin tocar las pantallas.
+ */
+@theme {
+    --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+    --color-ground: #0e1217;
+    --color-panel: #121820;
+    --color-panel-raised: #1c2530;
+    --color-line: #232b36;
+    --color-line-strong: #2e3948;
+    --color-dashed: #3a4656;
+
+    --color-ink: #e6eaf0;
+    --color-ink-soft: #b4bdca;
+    --color-ink-muted: #9aa5b4;
+
+    --color-accent: #7dd3c0;
+    --color-accent-ink: #08201b;
+    --color-accent-line: #2f6f63;
+
+    --color-danger: #f2a0a0;
+    --color-danger-bg: #2a1517;
+    --color-danger-line: #6b2b2f;
+}
+
+@layer base {
+    html {
+        color-scheme: dark;
+    }
+}

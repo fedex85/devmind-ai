@@ -1,29 +1,31 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>DevMind AI · Acceso</title>
-</head>
-<body>
-<main>
-    <h1>Acceso a DevMind AI</h1>
+{% extends 'base.html.twig' %}
 
-    {% if has_error %}
-        <p role="alert" data-login-error>Credenciales no válidas.</p>
-    {% endif %}
+{% block title %}Acceso · DevMind AI{% endblock %}
 
-    <form method="post" action="{{ path('app_login') }}">
-        <label for="username">Email</label>
-        <input type="email" id="username" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus>
+{% block body %}
+    <div class="mx-auto flex max-w-sm flex-col gap-6 pt-12">
+        <h1 class="text-2xl font-semibold">Acceso a DevMind AI</h1>
 
-        <label for="password">Contraseña</label>
-        <input type="password" id="password" name="_password" autocomplete="current-password" required>
+        {% if has_error %}
+            <p role="alert" data-login-error class="rounded-md border border-danger-line bg-danger-bg px-4 py-3 text-sm text-danger">Credenciales no válidas.</p>
+        {% endif %}
 
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        <form method="post" action="{{ path('app_login') }}" class="flex flex-col gap-4 rounded-lg border border-line bg-panel p-6">
+            <div class="flex flex-col gap-1.5">
+                <label for="username" class="text-sm text-ink-soft">Email</label>
+                <input type="email" id="username" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus
+                       class="rounded-md border border-line-strong bg-ground px-3 py-2.5 text-sm text-ink focus:outline-2 focus:outline-accent">
+            </div>
 
-        <button type="submit">Entrar</button>
-    </form>
-</main>
-</body>
-</html>
+            <div class="flex flex-col gap-1.5">
+                <label for="password" class="text-sm text-ink-soft">Contraseña</label>
+                <input type="password" id="password" name="_password" autocomplete="current-password" required
+                       class="rounded-md border border-line-strong bg-ground px-3 py-2.5 text-sm text-ink focus:outline-2 focus:outline-accent">
+            </div>
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+            <button type="submit" class="rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Entrar</button>
+        </form>
+    </div>
+{% endblock %}

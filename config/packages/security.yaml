@@ -31,6 +31,8 @@ security:
     access_control:
         - { path: ^/health$, roles: PUBLIC_ACCESS }
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        # Assets de AssetMapper en desarrollo (en producción los sirve nginx directamente).
+        - { path: ^/assets/, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: IS_AUTHENTICATED_FULLY }
 
 when@test:

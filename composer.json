@@ -11,17 +11,23 @@
         "doctrine/doctrine-migrations-bundle": "^3.4",
         "doctrine/mongodb-odm-bundle": "^5.0",
         "doctrine/orm": "^3.3",
+        "symfony/asset": "7.4.*",
+        "symfony/asset-mapper": "7.4.*",
         "symfony/console": "7.4.*",
         "symfony/dotenv": "7.4.*",
         "symfony/event-dispatcher": "7.4.*",
         "symfony/framework-bundle": "7.4.*",
+        "symfony/http-client": "7.4.*",
         "symfony/password-hasher": "7.4.*",
         "symfony/rate-limiter": "7.4.*",
         "symfony/runtime": "7.4.*",
         "symfony/security-bundle": "7.4.*",
+        "symfony/stimulus-bundle": "^3.9",
         "symfony/twig-bundle": "7.4.*",
+        "symfony/ux-turbo": "^3.9",
         "symfony/var-exporter": "7.4.*",
-        "symfony/yaml": "7.4.*"
+        "symfony/yaml": "7.4.*",
+        "symfonycasts/tailwind-bundle": "^1.0"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.64",
@@ -31,6 +37,8 @@
         "symfony/css-selector": "7.4.*"
     },
     "conflict": {
+        "symfony/asset": ">=8.0",
+        "symfony/asset-mapper": ">=8.0",
         "symfony/browser-kit": ">=8.0",
         "symfony/cache": ">=8.0",
         "symfony/clock": ">=8.0",
@@ -46,6 +54,7 @@
         "symfony/filesystem": ">=8.0",
         "symfony/finder": ">=8.0",
         "symfony/framework-bundle": ">=8.0",
+        "symfony/http-client": ">=8.0",
         "symfony/http-foundation": ">=8.0",
         "symfony/http-kernel": ">=8.0",
         "symfony/options-resolver": ">=8.0",
@@ -91,6 +100,7 @@
     },
     "scripts": {
         "test": [
+            "@assets:build",
             "@db:test:prepare",
             "phpunit"
         ],
@@ -102,6 +112,10 @@
             "@cs",
             "@stan",
             "@test"
+        ],
+        "assets:build": [
+            "@php bin/console importmap:install",
+            "@php bin/console tailwind:build"
         ],
         "db:test:prepare": "@php bin/console doctrine:database:create --env=test --if-not-exists --no-interaction",
         "db:validate": "@php bin/console doctrine:schema:validate"
