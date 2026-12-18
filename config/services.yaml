@@ -15,6 +15,7 @@ services:
             - '../src/*/Application/*Command.php'
             - '../src/*/Application/*Query.php'
             - '../src/*/Application/*Summary.php'
+            - '../src/*/Application/*Dashboard.php'
             - '../src/*/Infrastructure/Persistence/Doctrine/Type/'
             - '../src/*/Infrastructure/Persistence/Mongo/Document/'
             - '../src/*/Infrastructure/Security/SecurityUser.php'

@@ -17,7 +17,7 @@
                     <ul class="flex flex-col gap-3">
                         {% for organization in organizations %}
                             <li data-organization>
-                                <a href="/app/organizations/{{ organization.id.value }}"
+                                <a href="{{ path('web_organization_dashboard', {organizationId: organization.id.value}) }}"
                                    class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel px-5 py-4 hover:border-accent-line">
                                     <span>
                                         <span class="block text-base font-semibold">{{ organization.name }}</span>

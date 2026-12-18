@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ dashboard.organizationName }} · DevMind AI{% endblock %}
+
+{% block nav %}
+    <a href="{{ path('app_home') }}" class="text-[13px] text-ink-soft hover:text-ink">← Organizaciones</a>
+{% endblock %}
+
+{% block body %}
+    <div class="mx-auto flex max-w-5xl flex-col gap-8">
+        <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-2xl font-semibold">{{ dashboard.organizationName }}</h1>
+            <span data-role class="rounded border border-accent-line px-2 py-0.5 font-mono text-xs text-accent">{{ dashboard.actorRole.value }}</span>
+        </div>
+
+        <section aria-label="Cifras" class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {% set metrics = [
+                {key: 'projects', label: 'Proyectos', value: dashboard.projectCount},
+                {key: 'members-admin', label: 'Admins', value: dashboard.membersByRole.admin},
+                {key: 'members-developer', label: 'Developers', value: dashboard.membersByRole.developer},
+                {key: 'members-viewer', label: 'Viewers', value: dashboard.membersByRole.viewer},
+            ] %}
+            {% for metric in metrics %}
+                <div data-metric="{{ metric.key }}" class="rounded-lg border border-line bg-panel px-4 py-3">
+                    <p class="text-xs text-ink-muted">{{ metric.label }}</p>
+                    <p data-value class="mt-1 font-mono text-2xl text-ink">{{ metric.value }}</p>
+                </div>
+            {% endfor %}
+        </section>
+
+        <div class="flex flex-wrap items-start gap-6">
+            <section aria-label="Actividad reciente" class="min-w-0 flex-[3_1_420px]">
+                <h2 class="mb-3 text-base font-semibold">Actividad reciente</h2>
+                {% if dashboard.recentActivity is empty %}
+                    <div data-empty-activity class="rounded-lg border border-dashed border-hairline px-5 py-6 text-sm text-ink-muted">
+                        Todavía no hay actividad en esta organización.
+                    </div>
+                {% else %}
+                    <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-panel font-mono text-xs">
+                        {% for event in dashboard.recentActivity %}
+                            <li data-activity class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5">
+                                <time datetime="{{ event.occurredAt|date('c') }}" class="text-ink-muted">{{ event.occurredAt|date('Y-m-d H:i') }}</time>
+                                <span class="text-accent">{{ event.type }}</span>
+                                <span class="text-ink">{{ event.payload.name|default('') }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+
+            <aside aria-label="Próximamente" class="flex min-w-0 flex-[2_1_280px] flex-col gap-3">
+                {% include 'components/empty_card.html.twig' with {title: 'Calidad', phase: 5} only %}
+                {% include 'components/empty_card.html.twig' with {title: 'Cobertura', phase: 5} only %}
+                {% include 'components/empty_card.html.twig' with {title: 'Seguridad', phase: 5} only %}
+            </aside>
+        </div>
+    </div>
+{% endblock %}
