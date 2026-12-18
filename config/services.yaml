@@ -16,6 +16,7 @@ services:
             - '../src/*/Application/*Query.php'
             - '../src/*/Infrastructure/Persistence/Doctrine/Type/'
             - '../src/*/Infrastructure/Persistence/Mongo/Document/'
+            - '../src/*/Infrastructure/Security/SecurityUser.php'
 
     # Toda implementación del puerto DependencyProbe se registra sola en el informe de salud.
     _instanceof:
