@@ -23,6 +23,8 @@ final class HealthControllerTest extends WebTestCase
 
         self::assertSame('up', $payload['status']);
         self::assertArrayHasKey('php', $payload['checks']);
+        self::assertArrayHasKey('postgres', $payload['checks']);
+        self::assertArrayHasKey('mongo', $payload['checks']);
     }
 
     #[Test]
