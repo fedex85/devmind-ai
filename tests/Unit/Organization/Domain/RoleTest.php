@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Organization\Domain;
+
+use App\Organization\Domain\Permission;
+use App\Organization\Domain\Role;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+final class RoleTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{Role, Permission, bool}>
+     */
+    public static function matrix(): iterable
+    {
+        yield 'admin ve proyectos' => [Role::Admin, Permission::ViewProjects, true];
+        yield 'admin registra proyectos' => [Role::Admin, Permission::RegisterProject, true];
+        yield 'admin gestiona miembros' => [Role::Admin, Permission::ManageMembers, true];
+
+        yield 'desarrollador ve proyectos' => [Role::Developer, Permission::ViewProjects, true];
+        yield 'desarrollador registra proyectos' => [Role::Developer, Permission::RegisterProject, true];
+        yield 'desarrollador NO gestiona miembros' => [Role::Developer, Permission::ManageMembers, false];
+
+        yield 'lector ve proyectos' => [Role::Viewer, Permission::ViewProjects, true];
+        yield 'lector NO registra proyectos' => [Role::Viewer, Permission::RegisterProject, false];
+        yield 'lector NO gestiona miembros' => [Role::Viewer, Permission::ManageMembers, false];
+    }
+
+    #[Test]
+    #[DataProvider('matrix')]
+    public function eachRoleHasExactlyItsPermissions(Role $role, Permission $permission, bool $expected): void
+    {
+        self::assertSame($expected, $role->can($permission));
+    }
+
+    #[Test]
+    public function adminHoldsEveryPermissionThatExists(): void
+    {
+        foreach (Permission::cases() as $permission) {
+            self::assertTrue(Role::Admin->can($permission), 'Admin debe tener '.$permission->value);
+        }
+    }
+}

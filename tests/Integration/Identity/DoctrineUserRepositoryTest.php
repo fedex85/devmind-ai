@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Identity;
+
+use App\Identity\Domain\User;
+use App\Identity\Domain\UserId;
+use App\Identity\Infrastructure\Persistence\Doctrine\DoctrineUserRepository;
+use App\Tests\Support\IntegrationTestCase;
+use PHPUnit\Framework\Attributes\Test;
+
+final class DoctrineUserRepositoryTest extends IntegrationTestCase
+{
+    #[Test]
+    public function persistsAndReadsBackAUser(): void
+    {
+        $repository = new DoctrineUserRepository($this->entityManager);
+        $id = UserId::generate();
+        $repository->save(User::register($id, 'ana@example.com', 'hash-de-prueba', new \DateTimeImmutable('2026-12-18T10:00:00+00:00')));
+        $this->entityManager->clear();
+
+        $byId = $repository->ofId($id) ?? self::fail('No se encontró por id.');
+        $byEmail = $repository->ofEmail('ana@example.com') ?? self::fail('No se encontró por email.');
+
+        self::assertSame('ana@example.com', $byId->email());
+        self::assertSame('hash-de-prueba', $byId->passwordHash());
+        self::assertTrue($byEmail->id()->equals($id));
+    }
+
+    #[Test]
+    public function returnsNullWhenTheUserDoesNotExist(): void
+    {
+        $repository = new DoctrineUserRepository($this->entityManager);
+
+        self::assertNull($repository->ofId(UserId::generate()));
+        self::assertNull($repository->ofEmail('nadie@example.com'));
+    }
+}
