@@ -11,6 +11,7 @@
         <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-2xl font-semibold">{{ dashboard.organizationName }}</h1>
             <span data-role class="rounded border border-accent-line px-2 py-0.5 font-mono text-xs text-accent">{{ dashboard.actorRole.value }}</span>
+            <a data-link="projects" href="{{ path('web_projects_index', {organizationId: dashboard.organizationId.value}) }}" class="ml-auto text-sm text-accent hover:underline">Ver proyectos →</a>
         </div>
 
         <section aria-label="Cifras" class="grid grid-cols-2 gap-3 sm:grid-cols-4">
