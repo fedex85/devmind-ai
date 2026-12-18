@@ -9,8 +9,6 @@ use PHPUnit\Framework\Attributes\Test;
 
 final class LoginTest extends WebIntegrationTestCase
 {
-    private const PASSWORD = 'una contraseña larga y segura';
-
     #[Test]
     public function theLoginPageIsPublicAndCarriesACsrfToken(): void
     {
@@ -141,12 +139,6 @@ final class LoginTest extends WebIntegrationTestCase
         self::assertStringEndsWith('/me', $this->location());
     }
 
-    private function logIn(string $email, string $password): void
-    {
-        $this->client->request('GET', '/login');
-        $this->client->submitForm('Entrar', ['_username' => $email, '_password' => $password]);
-    }
-
     private function assertRedirectsToLogin(): void
     {
         self::assertResponseRedirects();
@@ -156,16 +148,5 @@ final class LoginTest extends WebIntegrationTestCase
     private function location(): string
     {
         return (string) $this->client->getResponse()->headers->get('Location');
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function jsonResponse(): array
-    {
-        $payload = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
-        self::assertIsArray($payload);
-
-        return $payload;
     }
 }
