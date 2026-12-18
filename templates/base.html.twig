@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" class="bg-ground font-sans text-ink antialiased">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}DevMind AI{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+    {% block importmap %}{{ importmap('app') }}{% endblock %}
+</head>
+<body class="flex min-h-screen flex-col">
+<header class="flex flex-wrap items-center gap-5 border-b border-line bg-panel px-7 py-3.5">
+    <div class="font-mono text-[15px] font-medium">devmind<span class="text-accent">.ai</span></div>
+    {% block nav %}{% endblock %}
+    {% if app.user %}
+        <div class="ml-auto flex items-center gap-4 text-[13px] text-ink-soft">
+            <span>{{ app.user.userIdentifier }}</span>
+            <a href="{{ path('app_logout') }}" class="text-accent hover:underline">Salir</a>
+        </div>
+    {% endif %}
+</header>
+<main class="flex-1 p-7">
+    {% block body %}{% endblock %}
+</main>
+</body>
+</html>

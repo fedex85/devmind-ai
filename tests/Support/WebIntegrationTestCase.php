@@ -101,6 +101,16 @@ abstract class WebIntegrationTestCase extends WebTestCase
     }
 
     /**
+     * Abre la página y devuelve el token CSRF del formulario que envía a `$formAction`.
+     */
+    protected function csrfToken(string $uri, string $formAction): string
+    {
+        $crawler = $this->client->request('GET', $uri);
+
+        return (string) $crawler->filter(\sprintf('form[action="%s"] input[name="_csrf_token"]', $formAction))->attr('value');
+    }
+
+    /**
      * @param array<string, mixed>|null $body
      */
     protected function apiRequest(string $method, string $uri, ?array $body = null): void

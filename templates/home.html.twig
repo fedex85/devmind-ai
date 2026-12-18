@@ -1,0 +1,63 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Organizaciones · DevMind AI{% endblock %}
+
+{% block body %}
+    <div class="mx-auto flex max-w-5xl flex-col gap-8">
+        <h1 class="text-2xl font-semibold">Tus organizaciones</h1>
+
+        <div class="flex flex-wrap items-start gap-6">
+            <section aria-label="Organizaciones" class="min-w-0 flex-[3_1_420px]">
+                {% if organizations is empty %}
+                    <div data-empty-state class="rounded-lg border border-dashed border-hairline px-6 py-8">
+                        <p class="font-semibold">Todavía no perteneces a ninguna organización.</p>
+                        <p class="mt-2 text-sm text-ink-muted">Crea la primera con el formulario y serás su administrador.</p>
+                    </div>
+                {% else %}
+                    <ul class="flex flex-col gap-3">
+                        {% for organization in organizations %}
+                            <li data-organization>
+                                <a href="/app/organizations/{{ organization.id.value }}"
+                                   class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel px-5 py-4 hover:border-accent-line">
+                                    <span>
+                                        <span class="block text-base font-semibold">{{ organization.name }}</span>
+                                        <span class="block font-mono text-xs text-ink-muted">{{ organization.slug }}</span>
+                                    </span>
+                                    <span class="rounded border border-accent-line px-2 py-0.5 font-mono text-xs text-accent">{{ organization.role.value }}</span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+
+            <section aria-label="Crear organización" class="min-w-0 flex-[2_1_280px]">
+                <form method="post" action="{{ path('web_organization_create') }}" class="flex flex-col gap-4 rounded-lg border border-line bg-panel p-5">
+                    <h2 class="text-base font-semibold">Crear organización</h2>
+
+                    {% if error %}
+                        <p role="alert" data-form-error class="rounded-md border border-danger-line bg-danger-bg px-4 py-3 text-sm text-danger">{{ error }}</p>
+                    {% endif %}
+
+                    <div class="flex flex-col gap-1.5">
+                        <label for="name" class="text-sm text-ink-soft">Nombre</label>
+                        <input type="text" id="name" name="name" value="{{ name }}" required maxlength="100"
+                               class="rounded-md border border-line-strong bg-ground px-3 py-2.5 text-sm text-ink focus:outline-2 focus:outline-accent">
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label for="slug" class="text-sm text-ink-soft">Identificador (slug)</label>
+                        <input type="text" id="slug" name="slug" value="{{ slug }}" required minlength="3" maxlength="63" pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                               aria-describedby="slug-help"
+                               class="rounded-md border border-line-strong bg-ground px-3 py-2.5 font-mono text-sm text-ink focus:outline-2 focus:outline-accent">
+                        <p id="slug-help" class="text-xs text-ink-muted">Minúsculas, números y guiones simples. Entre 3 y 63 caracteres.</p>
+                    </div>
+
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('organization_create') }}">
+
+                    <button type="submit" class="rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Crear organización</button>
+                </form>
+            </section>
+        </div>
+    </div>
+{% endblock %}

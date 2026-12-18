@@ -45,6 +45,14 @@ final readonly class DoctrineMembershipRepository implements MembershipRepositor
         );
     }
 
+    public function forUser(UserId $userId): array
+    {
+        return $this->entityManager->getRepository(Membership::class)->findBy(
+            ['userId' => $userId],
+            ['joinedAt' => 'ASC'],
+        );
+    }
+
     public function countAdmins(OrganizationId $organizationId): int
     {
         return $this->entityManager->getRepository(Membership::class)->count([
