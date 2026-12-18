@@ -20,14 +20,17 @@ final class RoleTest extends TestCase
         yield 'admin ve proyectos' => [Role::Admin, Permission::ViewProjects, true];
         yield 'admin registra proyectos' => [Role::Admin, Permission::RegisterProject, true];
         yield 'admin gestiona miembros' => [Role::Admin, Permission::ManageMembers, true];
+        yield 'admin sincroniza repositorios' => [Role::Admin, Permission::SyncRepositories, true];
 
         yield 'desarrollador ve proyectos' => [Role::Developer, Permission::ViewProjects, true];
         yield 'desarrollador registra proyectos' => [Role::Developer, Permission::RegisterProject, true];
         yield 'desarrollador NO gestiona miembros' => [Role::Developer, Permission::ManageMembers, false];
+        yield 'desarrollador sincroniza repositorios' => [Role::Developer, Permission::SyncRepositories, true];
 
         yield 'lector ve proyectos' => [Role::Viewer, Permission::ViewProjects, true];
         yield 'lector NO registra proyectos' => [Role::Viewer, Permission::RegisterProject, false];
         yield 'lector NO gestiona miembros' => [Role::Viewer, Permission::ManageMembers, false];
+        yield 'lector NO sincroniza repositorios' => [Role::Viewer, Permission::SyncRepositories, false];
     }
 
     #[Test]
