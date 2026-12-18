@@ -9,6 +9,13 @@ use App\Identity\Application\RegisterUserHandler;
 use App\Identity\Domain\UserId;
 use App\Identity\Infrastructure\Persistence\Doctrine\DoctrineUserRepository;
 use App\Identity\Infrastructure\Security\NativePasswordHasherAdapter;
+use App\Organization\Domain\Membership;
+use App\Organization\Domain\MembershipId;
+use App\Organization\Domain\Organization;
+use App\Organization\Domain\OrganizationId;
+use App\Organization\Domain\Role;
+use App\Organization\Infrastructure\Persistence\Doctrine\DoctrineMembershipRepository;
+use App\Organization\Infrastructure\Persistence\Doctrine\DoctrineOrganizationRepository;
 use App\Shared\Infrastructure\SystemClock;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -25,6 +32,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 abstract class WebIntegrationTestCase extends WebTestCase
 {
+    protected const PASSWORD = 'una contraseña larga y segura';
+
     protected KernelBrowser $client;
     protected EntityManagerInterface $entityManager;
 
@@ -60,7 +69,7 @@ abstract class WebIntegrationTestCase extends WebTestCase
         $schemaTool->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
     }
 
-    protected function registerUser(string $email, string $plainPassword): UserId
+    protected function registerUser(string $email, string $plainPassword = self::PASSWORD): UserId
     {
         $handler = new RegisterUserHandler(
             new DoctrineUserRepository($this->entityManager),
@@ -69,5 +78,49 @@ abstract class WebIntegrationTestCase extends WebTestCase
         );
 
         return $handler(new RegisterUserCommand($email, $plainPassword));
+    }
+
+    protected function createOrganization(string $slug): OrganizationId
+    {
+        $id = OrganizationId::generate();
+        (new DoctrineOrganizationRepository($this->entityManager))->save(Organization::create($id, ucfirst($slug), $slug, new \DateTimeImmutable()));
+
+        return $id;
+    }
+
+    protected function addMember(OrganizationId $organizationId, UserId $userId, Role $role): void
+    {
+        (new DoctrineMembershipRepository($this->entityManager))
+            ->save(Membership::join(MembershipId::generate(), $organizationId, $userId, $role, new \DateTimeImmutable()));
+    }
+
+    protected function logIn(string $email, string $password = self::PASSWORD): void
+    {
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Entrar', ['_username' => $email, '_password' => $password]);
+    }
+
+    /**
+     * @param array<string, mixed>|null $body
+     */
+    protected function apiRequest(string $method, string $uri, ?array $body = null): void
+    {
+        $this->client->request(
+            $method,
+            $uri,
+            server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'],
+            content: null === $body ? null : json_encode($body, \JSON_THROW_ON_ERROR),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function jsonResponse(): array
+    {
+        $payload = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($payload);
+
+        return $payload;
     }
 }
