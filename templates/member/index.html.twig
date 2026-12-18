@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Miembros · DevMind AI{% endblock %}
+
+{% block nav %}
+    <a href="{{ path('web_organization_dashboard', {organizationId: organizationId.value}) }}" class="text-[13px] text-ink-soft hover:text-ink">← Dashboard</a>
+{% endblock %}
+
+{% block body %}
+    <div class="mx-auto flex max-w-5xl flex-col gap-8">
+        <h1 class="text-2xl font-semibold">Miembros</h1>
+
+        {% if error %}
+            <p role="alert" data-form-error class="rounded-md border border-danger-line bg-danger-bg px-4 py-3 text-sm text-danger">{{ error }}</p>
+        {% endif %}
+
+        <div class="flex flex-wrap items-start gap-6">
+            <section aria-label="Miembros" class="min-w-0 flex-[3_1_420px]">
+                <ul class="flex flex-col gap-3">
+                    {% for member in members %}
+                        <li data-member class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel px-5 py-4">
+                            <span class="min-w-0">
+                                <span class="block break-all text-base font-semibold">{{ member.email }}</span>
+                                <time datetime="{{ member.joinedAt|date('c') }}" class="block font-mono text-xs text-ink-muted">alta {{ member.joinedAt|date('Y-m-d') }}</time>
+                            </span>
+                            <span class="flex flex-wrap items-center gap-2">
+                                <form data-role-form method="post" action="{{ path('web_members_role', {organizationId: organizationId.value, userId: member.userId.value}) }}" class="flex items-center gap-2">
+                                    <label class="sr-only" for="role-{{ member.userId.value }}">Rol de {{ member.email }}</label>
+                                    <select id="role-{{ member.userId.value }}" name="role" class="rounded-md border border-line-strong bg-ground px-2 py-1.5 font-mono text-xs text-ink">
+                                        {% for role in roles %}
+                                            <option value="{{ role.value }}"{{ role.value == member.role.value ? ' selected' : '' }}>{{ role.value }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('member_role') }}">
+                                    <button type="submit" class="rounded-md border border-line-strong px-3 py-1.5 text-xs text-ink-soft hover:border-accent-line">Cambiar</button>
+                                </form>
+                                <form data-remove-form method="post" action="{{ path('web_members_remove', {organizationId: organizationId.value, userId: member.userId.value}) }}">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('member_remove') }}">
+                                    <button type="submit" class="rounded-md border border-danger-line px-3 py-1.5 text-xs text-danger hover:bg-danger-bg">Quitar</button>
+                                </form>
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+
+            <section aria-label="Añadir miembro" class="min-w-0 flex-[2_1_280px]">
+                <form method="post" action="{{ path('web_members_add', {organizationId: organizationId.value}) }}" class="flex flex-col gap-4 rounded-lg border border-line bg-panel p-5">
+                    <h2 class="text-base font-semibold">Añadir miembro</h2>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label for="email" class="text-sm text-ink-soft">Email de un usuario registrado</label>
+                        <input type="email" id="email" name="email" value="{{ email }}" required maxlength="254"
+                               class="rounded-md border border-line-strong bg-ground px-3 py-2.5 text-sm text-ink focus:outline-2 focus:outline-accent">
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label for="role" class="text-sm text-ink-soft">Rol</label>
+                        <select id="role" name="role" class="rounded-md border border-line-strong bg-ground px-3 py-2.5 text-sm text-ink focus:outline-2 focus:outline-accent">
+                            {% for role in roles %}
+                                <option value="{{ role.value }}"{{ role.value == selectedRole ? ' selected' : '' }}>{{ role.value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('member_add') }}">
+
+                    <button type="submit" class="rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Añadir miembro</button>
+                </form>
+            </section>
+        </div>
+    </div>
+{% endblock %}

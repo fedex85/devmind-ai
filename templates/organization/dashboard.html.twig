@@ -11,7 +11,12 @@
         <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-2xl font-semibold">{{ dashboard.organizationName }}</h1>
             <span data-role class="rounded border border-accent-line px-2 py-0.5 font-mono text-xs text-accent">{{ dashboard.actorRole.value }}</span>
-            <a data-link="projects" href="{{ path('web_projects_index', {organizationId: dashboard.organizationId.value}) }}" class="ml-auto text-sm text-accent hover:underline">Ver proyectos →</a>
+            <nav aria-label="Secciones" class="ml-auto flex items-center gap-4 text-sm">
+                <a data-link="projects" href="{{ path('web_projects_index', {organizationId: dashboard.organizationId.value}) }}" class="text-accent hover:underline">Ver proyectos →</a>
+                {% if is_granted('members.manage', dashboard.organizationId) %}
+                    <a data-link="members" href="{{ path('web_members_index', {organizationId: dashboard.organizationId.value}) }}" class="text-accent hover:underline">Gestionar miembros →</a>
+                {% endif %}
+            </nav>
         </div>
 
         <section aria-label="Cifras" class="grid grid-cols-2 gap-3 sm:grid-cols-4">
