@@ -23,4 +23,11 @@ interface MembershipRepository
     public function ofOrganization(OrganizationId $organizationId): array;
 
     public function countAdmins(OrganizationId $organizationId): int;
+
+    /**
+     * Única lectura que cruza organizaciones: devuelve solo las pertenencias del propio usuario.
+     *
+     * @return list<Membership> ordenadas por fecha de alta
+     */
+    public function forUser(UserId $userId): array;
 }
