@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Project\Domain;
 
+use App\Identity\Domain\UserId;
 use App\Organization\Domain\OrganizationId;
 
 /**
@@ -25,13 +26,17 @@ final readonly class ProjectEvent
     ) {
     }
 
-    public static function registered(Project $project, \DateTimeImmutable $occurredAt): self
+    public static function registered(Project $project, UserId $actor, \DateTimeImmutable $occurredAt): self
     {
         return new self(
             $project->organizationId(),
             $project->id(),
             self::REGISTERED,
-            ['name' => $project->name(), 'repositoryUrl' => $project->repositoryUrl()],
+            [
+                'name' => $project->name(),
+                'repositoryUrl' => $project->repositoryUrl(),
+                'registeredBy' => $actor->value,
+            ],
             $occurredAt,
         );
     }

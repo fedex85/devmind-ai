@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Organization\Infrastructure\Persistence\Doctrine;
+
+use App\Identity\Domain\UserId;
+use App\Organization\Domain\Membership;
+use App\Organization\Domain\MembershipRepository;
+use App\Organization\Domain\OrganizationId;
+use App\Organization\Domain\Role;
+use Doctrine\ORM\EntityManagerInterface;
+
+final readonly class DoctrineMembershipRepository implements MembershipRepository
+{
+    public function __construct(private EntityManagerInterface $entityManager)
+    {
+    }
+
+    public function save(Membership $membership): void
+    {
+        $this->entityManager->persist($membership);
+        $this->entityManager->flush();
+    }
+
+    public function remove(Membership $membership): void
+    {
+        $this->entityManager->remove($membership);
+        $this->entityManager->flush();
+    }
+
+    public function ofUser(OrganizationId $organizationId, UserId $userId): ?Membership
+    {
+        return $this->entityManager->getRepository(Membership::class)->findOneBy([
+            'organizationId' => $organizationId,
+            'userId' => $userId,
+        ]);
+    }
+
+    public function ofOrganization(OrganizationId $organizationId): array
+    {
+        return $this->entityManager->getRepository(Membership::class)->findBy(
+            ['organizationId' => $organizationId],
+            ['joinedAt' => 'ASC'],
+        );
+    }
+
+    public function countAdmins(OrganizationId $organizationId): int
+    {
+        return $this->entityManager->getRepository(Membership::class)->count([
+            'organizationId' => $organizationId,
+            'role' => Role::Admin,
+        ]);
+    }
+}

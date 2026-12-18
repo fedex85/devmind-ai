@@ -7,12 +7,19 @@ doctrine:
         url: '%env(resolve:DATABASE_URL)%'
         types:
             organization_id: App\Organization\Infrastructure\Persistence\Doctrine\Type\OrganizationIdType
+            membership_id: App\Organization\Infrastructure\Persistence\Doctrine\Type\MembershipIdType
             project_id: App\Project\Infrastructure\Persistence\Doctrine\Type\ProjectIdType
+            user_id: App\Identity\Infrastructure\Persistence\Doctrine\Type\UserIdType
     orm:
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
         auto_mapping: false
         # El mapeo es XML y vive en Infrastructure: el dominio queda libre de Doctrine.
         mappings:
+            Identity:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Identity/Infrastructure/Persistence/Doctrine/Mapping'
+                prefix: 'App\Identity\Domain'
             Organization:
                 type: xml
                 is_bundle: false

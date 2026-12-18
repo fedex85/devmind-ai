@@ -32,6 +32,9 @@ services:
 
     # Puertos -> adaptadores. Los Domain no se registran como servicios, así que el alias es explícito.
     App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
+    App\Identity\Domain\UserRepository: '@App\Identity\Infrastructure\Persistence\Doctrine\DoctrineUserRepository'
+    App\Identity\Domain\PasswordHasher: '@App\Identity\Infrastructure\Security\NativePasswordHasherAdapter'
     App\Organization\Domain\OrganizationRepository: '@App\Organization\Infrastructure\Persistence\Doctrine\DoctrineOrganizationRepository'
+    App\Organization\Domain\MembershipRepository: '@App\Organization\Infrastructure\Persistence\Doctrine\DoctrineMembershipRepository'
     App\Project\Domain\ProjectRepository: '@App\Project\Infrastructure\Persistence\Doctrine\DoctrineProjectRepository'
     App\Project\Domain\ProjectEventLog: '@App\Project\Infrastructure\Persistence\Mongo\MongoProjectEventLog'
