@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 $finder = (new PhpCsFixer\Finder())
-    ->in([__DIR__.'/src', __DIR__.'/tests', __DIR__.'/config'])
-    ->exclude('var');
+    ->in([__DIR__.'/src', __DIR__.'/tests', __DIR__.'/config', __DIR__.'/migrations'])
+    ->exclude('var')
+    ->notPath('reference.php'); // autogenerado por Symfony
 
 return (new PhpCsFixer\Config())
     ->setRiskyAllowed(true)

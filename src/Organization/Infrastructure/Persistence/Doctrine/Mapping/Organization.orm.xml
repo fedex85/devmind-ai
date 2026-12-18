@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <!-- El mapeo vive en Infrastructure: la entidad de dominio no conoce Doctrine. -->
+    <entity name="App\Organization\Domain\Organization" table="organizations">
+        <unique-constraints>
+            <unique-constraint name="uniq_organizations_slug" columns="slug"/>
+        </unique-constraints>
+
+        <id name="id" type="organization_id" column="id">
+            <generator strategy="NONE"/>
+        </id>
+        <field name="name" type="string" length="120"/>
+        <field name="slug" type="string" length="63"/>
+        <field name="createdAt" type="datetime_immutable" column="created_at"/>
+    </entity>
+</doctrine-mapping>

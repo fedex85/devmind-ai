@@ -7,10 +7,15 @@
     "prefer-stable": true,
     "require": {
         "php": ">=8.4",
+        "doctrine/doctrine-bundle": "^2.14",
+        "doctrine/doctrine-migrations-bundle": "^3.4",
+        "doctrine/mongodb-odm-bundle": "^5.0",
+        "doctrine/orm": "^3.3",
         "symfony/console": "7.4.*",
         "symfony/dotenv": "7.4.*",
         "symfony/framework-bundle": "7.4.*",
         "symfony/runtime": "7.4.*",
+        "symfony/var-exporter": "7.4.*",
         "symfony/yaml": "7.4.*"
     },
     "require-dev": {
@@ -41,7 +46,10 @@
         }
     },
     "scripts": {
-        "test": "phpunit",
+        "test": [
+            "@db:test:prepare",
+            "phpunit"
+        ],
         "test:unit": "phpunit --testsuite unit",
         "stan": "phpstan analyse --memory-limit=512M",
         "cs": "php-cs-fixer fix --dry-run --diff --allow-risky=yes",
@@ -50,7 +58,9 @@
             "@cs",
             "@stan",
             "@test"
-        ]
+        ],
+        "db:test:prepare": "@php bin/console doctrine:database:create --env=test --if-not-exists --no-interaction",
+        "db:validate": "@php bin/console doctrine:schema:validate"
     },
     "extra": {
         "symfony": {
