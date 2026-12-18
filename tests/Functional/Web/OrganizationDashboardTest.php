@@ -38,6 +38,7 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
         self::assertStringContainsString('Acme', $crawler->filter('h1')->text());
         self::assertSame('admin', trim($crawler->filter('[data-role]')->text()));
         self::assertSame('/app/organizations/'.$acme->value.'/projects', $crawler->filter('a[data-link="projects"]')->attr('href'));
+        self::assertSame('/app/organizations/'.$acme->value.'/members', $crawler->filter('a[data-link="members"]')->attr('href'));
         self::assertSame('1', trim($crawler->filter('[data-metric="projects"] [data-value]')->text()));
         self::assertSame('1', trim($crawler->filter('[data-metric="members-admin"] [data-value]')->text()));
         self::assertSame('0', trim($crawler->filter('[data-metric="members-developer"] [data-value]')->text()));
@@ -60,6 +61,7 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('viewer', trim($crawler->filter('[data-role]')->text()));
+        self::assertCount(0, $crawler->filter('a[data-link="members"]'));
         self::assertCount(0, $crawler->filter('[data-activity]'));
         self::assertCount(1, $crawler->filter('[data-empty-activity]'));
     }
