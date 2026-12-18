@@ -72,7 +72,13 @@ final class HomeTest extends WebIntegrationTestCase
         $this->client->request('POST', self::CREATE_ACTION, ['_csrf_token' => $token, 'name' => 'Mi Equipo', 'slug' => 'mi-equipo']);
 
         self::assertResponseStatusCodeSame(303);
-        self::assertStringEndsWith('/app', (string) $this->client->getResponse()->headers->get('Location'));
+        $location = (string) $this->client->getResponse()->headers->get('Location');
+        self::assertMatchesRegularExpression('#/app/organizations/[0-9a-f-]{36}$#', $location);
+
+        $dashboard = $this->client->request('GET', $location);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Mi Equipo', $dashboard->filter('h1')->text());
+        self::assertSame('admin', trim($dashboard->filter('[data-role]')->text()));
 
         $crawler = $this->client->request('GET', '/app');
         $items = $crawler->filter('[data-organization]');
