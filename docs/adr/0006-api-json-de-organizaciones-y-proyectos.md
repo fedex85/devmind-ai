@@ -12,7 +12,7 @@ Con la sesión autenticada (ADR 0005) y los permisos por organización (ADR 0004
 1. **Endpoints:** `POST /organizations`, `GET` y `POST /organizations/{organizationId}/projects`. Respuestas JSON.
 2. **El actor sale de la sesión** (`CurrentActor`), nunca del cuerpo ni de la URL.
 3. **La autorización sigue en los casos de uso** (`OrganizationAccess`). Los controladores no repiten la regla: solo traducen HTTP a comandos. Así hay una única fuente de verdad, probada sin HTTP.
-4. **No se añaden *voters* todavía.** Duplicarían la regla sin que nadie los consuma; se introducirán en la Fase 4, cuando las plantillas Twig necesiten `is_granted`, y delegarán en `Role::can`.
+4. **No se añaden *voters* todavía.** Duplicarían la regla sin que nadie los consuma; se introdujeron en la Fase 4 solo para las plantillas Twig (ver ADR 0007) y delegan en `Role::can`.
 5. **Sin filtración de existencia:** una organización inexistente y una ajena devuelven el mismo 403 con el mismo cuerpo. Un identificador que no es UUID es un 404 (patrón de ruta).
 6. **CSRF en endpoints con sesión:** cookie `SameSite=Lax` más exigir `Content-Type: application/json` (415 si no). Un formulario HTML de otro sitio no puede enviar ese tipo de contenido sin una comprobación previa CORS, que el servidor no autoriza.
 7. **Códigos de error:** 401 sin sesión (JSON, no redirección, solo en rutas marcadas `_api`), 403 sin permiso, 404 ruta no válida, 409 duplicados, 415 tipo de contenido, 422 validación del dominio, 400 JSON mal formado.

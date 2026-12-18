@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Proyectos · DevMind AI{% endblock %}
+
+{% block nav %}
+    <a href="{{ path('web_organization_dashboard', {organizationId: organizationId.value}) }}" class="text-[13px] text-ink-soft hover:text-ink">← Dashboard</a>
+{% endblock %}
+
+{% block body %}
+    <div class="mx-auto flex max-w-5xl flex-col gap-8">
+        <h1 class="text-2xl font-semibold">Proyectos</h1>
+
+        <div class="flex flex-wrap items-start gap-6">
+            <section aria-label="Proyectos" class="min-w-0 flex-[3_1_420px]">
+                {% if projects is empty %}
+                    <div data-empty-state class="rounded-lg border border-dashed border-hairline px-6 py-8">
+                        <p class="font-semibold">Todavía no hay proyectos registrados.</p>
+                        <p class="mt-2 text-sm text-ink-muted">Los proyectos registrados aparecerán aquí.</p>
+                    </div>
+                {% else %}
+                    <ul class="flex flex-col gap-3">
+                        {% for project in projects %}
+                            <li data-project class="rounded-lg border border-line bg-panel px-5 py-4">
+                                <span class="block text-base font-semibold">{{ project.name }}</span>
+                                <span class="block break-all font-mono text-xs text-ink-muted">{{ project.repositoryUrl }}</span>
+                                <time datetime="{{ project.createdAt|date('c') }}" class="mt-1 block font-mono text-xs text-ink-muted">{{ project.createdAt|date('Y-m-d') }}</time>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+
+            {% if is_granted('projects.register', organizationId) %}
+                <section aria-label="Registrar proyecto" class="min-w-0 flex-[2_1_280px]">
+                    <form method="post" action="{{ path('web_projects_register', {organizationId: organizationId.value}) }}" class="flex flex-col gap-4 rounded-lg border border-line bg-panel p-5">
+                        <h2 class="text-base font-semibold">Registrar proyecto</h2>
+
+                        {% if error %}
+                            <p role="alert" data-form-error class="rounded-md border border-danger-line bg-danger-bg px-4 py-3 text-sm text-danger">{{ error }}</p>
+                        {% endif %}
+
+                        <div class="flex flex-col gap-1.5">
+                            <label for="name" class="text-sm text-ink-soft">Nombre</label>
+                            <input type="text" id="name" name="name" value="{{ name }}" required maxlength="120"
+                                   class="rounded-md border border-line-strong bg-ground px-3 py-2.5 text-sm text-ink focus:outline-2 focus:outline-accent">
+                        </div>
+
+                        <div class="flex flex-col gap-1.5">
+                            <label for="repositoryUrl" class="text-sm text-ink-soft">URL del repositorio</label>
+                            <input type="url" id="repositoryUrl" name="repositoryUrl" value="{{ repositoryUrl }}" required maxlength="255"
+                                   pattern="https://.*" aria-describedby="repository-help"
+                                   class="rounded-md border border-line-strong bg-ground px-3 py-2.5 font-mono text-sm text-ink focus:outline-2 focus:outline-accent">
+                            <p id="repository-help" class="text-xs text-ink-muted">Solo https y sin credenciales en la URL.</p>
+                        </div>
+
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_register') }}">
+
+                        <button type="submit" class="rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Registrar proyecto</button>
+                    </form>
+                </section>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

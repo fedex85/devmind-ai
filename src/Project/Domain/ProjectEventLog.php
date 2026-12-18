@@ -17,4 +17,11 @@ interface ProjectEventLog
      * @return list<ProjectEvent> ordenados por fecha ascendente
      */
     public function forProject(OrganizationId $organizationId, ProjectId $projectId): array;
+
+    /**
+     * Actividad reciente de toda la organización, para el dashboard.
+     *
+     * @return list<ProjectEvent> los más recientes primero, como máximo `$limit`
+     */
+    public function recentForOrganization(OrganizationId $organizationId, int $limit): array;
 }

@@ -40,7 +40,7 @@ final readonly class CreateOrganizationFormController
         $actorId = $this->actor->id();
 
         try {
-            ($this->handler)(new CreateOrganizationCommand($actorId->value, $name, $slug));
+            $organizationId = ($this->handler)(new CreateOrganizationCommand($actorId->value, $name, $slug));
         } catch (OrganizationAlreadyExists|\InvalidArgumentException $error) {
             // 422: Turbo solo pinta la respuesta de un formulario si es un error o una redirección.
             return new Response($this->twig->render('home.html.twig', [
@@ -51,7 +51,10 @@ final readonly class CreateOrganizationFormController
             ]), Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        return new RedirectResponse($this->urls->generate('app_home'), Response::HTTP_SEE_OTHER);
+        return new RedirectResponse(
+            $this->urls->generate('web_organization_dashboard', ['organizationId' => $organizationId->value]),
+            Response::HTTP_SEE_OTHER,
+        );
     }
 
     private function field(Request $request, string $key): string

@@ -36,17 +36,33 @@ final readonly class MongoProjectEventLog implements ProjectEventLog
             ['occurredAt' => 'asc'],
         );
 
-        $events = [];
-        foreach ($documents as $document) {
-            $events[] = new ProjectEvent(
-                OrganizationId::fromString($document->organizationId),
-                ProjectId::fromString($document->projectId),
-                $document->type,
-                $document->payload,
-                $document->occurredAt,
-            );
+        return array_map($this->toEvent(...), $documents);
+    }
+
+    public function recentForOrganization(OrganizationId $organizationId, int $limit): array
+    {
+        if ($limit < 1) {
+            // En Mongo un límite 0 significa «sin límite»: se evita devolver todo el histórico por error.
+            return [];
         }
 
-        return $events;
+        $documents = $this->documentManager->getRepository(ProjectEventDocument::class)->findBy(
+            ['organizationId' => $organizationId->value],
+            ['occurredAt' => 'desc'],
+            $limit,
+        );
+
+        return array_map($this->toEvent(...), $documents);
+    }
+
+    private function toEvent(ProjectEventDocument $document): ProjectEvent
+    {
+        return new ProjectEvent(
+            OrganizationId::fromString($document->organizationId),
+            ProjectId::fromString($document->projectId),
+            $document->type,
+            $document->payload,
+            $document->occurredAt,
+        );
     }
 }
