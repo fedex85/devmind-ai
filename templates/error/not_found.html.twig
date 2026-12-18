@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Página no encontrada · DevMind AI{% endblock %}
+
+{% block body %}
+    <div data-error="404" class="mx-auto flex max-w-md flex-col gap-4 pt-16">
+        <p class="font-mono text-sm text-accent">404</p>
+        <h1 class="text-2xl font-semibold">Página no encontrada</h1>
+        <p class="text-ink-soft">La dirección no existe o ha cambiado.</p>
+        <a href="{{ path('app_home') }}" class="text-accent hover:underline">Volver al inicio</a>
+    </div>
+{% endblock %}
