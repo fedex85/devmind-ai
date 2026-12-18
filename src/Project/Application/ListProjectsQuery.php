@@ -6,7 +6,9 @@ namespace App\Project\Application;
 
 final readonly class ListProjectsQuery
 {
-    public function __construct(public string $organizationId)
-    {
+    public function __construct(
+        public string $actorId,
+        public string $organizationId,
+    ) {
     }
 }
