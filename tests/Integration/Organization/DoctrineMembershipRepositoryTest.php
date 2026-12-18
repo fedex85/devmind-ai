@@ -31,6 +31,27 @@ final class DoctrineMembershipRepositoryTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function forUserReturnsOnlyTheMembershipsOfThatUserAcrossOrganizations(): void
+    {
+        $repository = new DoctrineMembershipRepository($this->entityManager);
+        $ana = UserId::generate();
+        $acme = OrganizationId::generate();
+        $globex = OrganizationId::generate();
+        $repository->save($this->membership($acme, $ana, Role::Admin));
+        $repository->save($this->membership($globex, $ana, Role::Viewer));
+        $repository->save($this->membership($acme, UserId::generate(), Role::Developer));
+        $this->entityManager->clear();
+
+        $found = $repository->forUser($ana);
+
+        self::assertCount(2, $found);
+        foreach ($found as $membership) {
+            self::assertTrue($membership->userId()->equals($ana));
+        }
+        self::assertSame([], $repository->forUser(UserId::generate()));
+    }
+
+    #[Test]
     public function aMembershipIsNotVisibleFromAnotherOrganization(): void
     {
         $repository = new DoctrineMembershipRepository($this->entityManager);
