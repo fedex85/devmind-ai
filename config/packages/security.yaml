@@ -10,6 +10,8 @@ security:
         main:
             lazy: true
             provider: app_users
+            # Las rutas de API responden 401 JSON; el resto redirige al formulario.
+            entry_point: App\Identity\Infrastructure\Security\ApiAwareEntryPoint
             form_login:
                 login_path: app_login
                 check_path: app_login
