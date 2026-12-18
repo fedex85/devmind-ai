@@ -6,6 +6,11 @@ framework:
         log: true
     router:
         utf8: true
+    csrf_protection: true
+    session:
+        cookie_secure: auto
+        cookie_httponly: true
+        cookie_samesite: lax
 
 when@test:
     framework:

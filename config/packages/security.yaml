@@ -1,0 +1,42 @@
+security:
+    password_hashers:
+        App\Identity\Infrastructure\Security\SecurityUser: 'auto'
+
+    providers:
+        app_users:
+            id: App\Identity\Infrastructure\Security\UserRepositoryUserProvider
+
+    firewalls:
+        main:
+            lazy: true
+            provider: app_users
+            form_login:
+                login_path: app_login
+                check_path: app_login
+                enable_csrf: true
+                default_target_path: app_me
+                # Siempre al destino por defecto: evita redirecciones abiertas (OWASP A01).
+                always_use_default_target_path: true
+            logout:
+                path: app_logout
+                target: app_login
+            # Limita los intentos por usuario+IP y por IP: frena la fuerza bruta (OWASP A07).
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+
+    # Denegar por defecto: todo requiere sesión salvo lo listado como público.
+    access_control:
+        - { path: ^/health$, roles: PUBLIC_ACCESS }
+        - { path: ^/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/, roles: IS_AUTHENTICATED_FULLY }
+
+when@test:
+    security:
+        password_hashers:
+            # Coste mínimo para que las pruebas no tarden; en producción se usa el valor por defecto.
+            App\Identity\Infrastructure\Security\SecurityUser:
+                algorithm: 'auto'
+                cost: 4
+                time_cost: 3
+                memory_cost: 10
