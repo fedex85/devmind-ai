@@ -100,11 +100,11 @@ Entradas o condiciones que la spec implica pero que ninguna tarea cubriría por 
 
 **Interfaces:**
 - Consume: `ListMyOrganizationsHandler`, `CurrentActor::id()`, `CreateOrganizationHandler`.
-- Produce: ruta `GET /app` (`app_home`); `POST /app/organizations` (`web_organization_create`, token `organization_create`) que redirige 303 a `/app/organizations/{id}`; `CsrfGuard::assertValid(Request $request, string $tokenId): void` (lanza `AccessDeniedHttpException` si falta o no coincide `_csrf_token`); en `WebIntegrationTestCase`: `csrfToken(string $uri, string $formAction): string` (lee `input[name=_csrf_token]` del formulario con ese `action`).
+- Produce: ruta `GET /app` (`app_home`); `POST /app/organizations` (`web_organization_create`, token `organization_create`) que redirige 303 a `/app` (el enlace al dashboard se cablea en la Tarea 7) y, si el dominio rechaza los datos, responde **422** re-renderizando la página (Turbo solo pinta respuestas de formulario que sean error o redirección); `CsrfGuard::assertValid(Request $request, string $tokenId): void` (lanza `AccessDeniedHttpException` si falta o no coincide `_csrf_token`); en `WebIntegrationTestCase`: `csrfToken(string $uri, string $formAction): string` (lee `input[name=_csrf_token]` del formulario con ese `action`).
 
-- [ ] **Paso 1: pruebas que fallan.** Sin sesión → redirige a `/login`; usuario sin organizaciones → 200 con estado vacío y formulario de alta; usuario con dos → lista ambas con enlace al dashboard y rol; crear organización con token válido → 303 a su dashboard; slug duplicado → 200 con error en línea; con token inválido → 403.
+- [ ] **Paso 1: pruebas que fallan.** Sin sesión → redirige a `/login`; usuario sin organizaciones → 200 con estado vacío y formulario de alta; usuario con dos → lista ambas con enlace al dashboard y rol; crear organización con token válido → 303 a `/app` con la organización listada; slug duplicado o inválido → 422 con error en línea; con token inválido → 403.
 - [ ] **Paso 2: ejecutar** `--filter HomeTest` → FALLA.
-- [ ] **Paso 3: implementar** controladores (invocables, `final readonly`) y plantilla. Errores de dominio de formulario (`OrganizationAlreadyExists`, `\InvalidArgumentException`) se re-renderizan con mensaje; no se filtran trazas.
+- [ ] **Paso 3: implementar** controladores (invocables, `final readonly`) y plantilla. Errores de dominio de formulario (`OrganizationAlreadyExists`, `\InvalidArgumentException`) se re-renderizan con mensaje y estado 422; no se filtran trazas.
 - [ ] **Paso 4: ejecutar** `HomeTest` y `LoginTest` → verdes.
 - [ ] **Paso 5: commit** `feat: inicio con selector de organización (fase 4a)`.
 
@@ -187,7 +187,7 @@ Entradas o condiciones que la spec implica pero que ninguna tarea cubriría por 
 
 - [ ] **Paso 1: pruebas que fallan.** Admin ve la lista y gestiona; añadir por email existente → aparece; email desconocido → error en línea; ya miembro → error; **Viewer/Developer: página 403 y POST forzado 403** (Foco 5); **quitar o degradar al último admin → mensaje en página, no 500** (Foco 4); tokens CSRF inválidos → 403.
 - [ ] **Paso 2: ejecutar** → FALLAN.
-- [ ] **Paso 3: implementar.** Los errores `AlreadyMember`, `UserNotFound`, `LastAdminRequired`, `\InvalidArgumentException` se muestran en la propia página (HTTP 200 al re-renderizar, 303 en éxito). Nota de seguridad: el alta por email revela si un email existe, solo a administradores de la organización; queda documentado en el ADR.
+- [ ] **Paso 3: implementar.** Los errores `AlreadyMember`, `UserNotFound`, `LastAdminRequired`, `\InvalidArgumentException` se muestran en la propia página (HTTP 422 al re-renderizar, 303 en éxito). Nota de seguridad: el alta por email revela si un email existe, solo a administradores de la organización; queda documentado en el ADR.
 - [ ] **Paso 4: ejecutar** y `composer stan` → verdes.
 - [ ] **Paso 5: commit** `feat: gestión de miembros desde la interfaz (fase 4b)`.
 

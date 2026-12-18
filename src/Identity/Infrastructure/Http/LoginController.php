@@ -30,7 +30,7 @@ final readonly class LoginController
     public function __invoke(): Response
     {
         if ($this->security->getUser() instanceof SecurityUser) {
-            return new RedirectResponse($this->urls->generate('app_me'));
+            return new RedirectResponse($this->urls->generate('app_home'));
         }
 
         return new Response($this->twig->render('security/login.html.twig', [

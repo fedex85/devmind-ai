@@ -36,7 +36,7 @@ final class OrganizationVoter extends Voter
     {
         $user = $token->getUser();
         $permission = Permission::tryFrom($attribute);
-        if (!$user instanceof SecurityUser || !$subject instanceof OrganizationId || null === $permission) {
+        if (!$user instanceof SecurityUser || null === $permission) {
             return false;
         }
 
