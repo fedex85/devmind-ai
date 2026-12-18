@@ -1,0 +1,27 @@
+parameters:
+    devmind.php_min_version: '8.4.0'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    # Los Domain no son servicios: son objetos puros sin dependencias de framework.
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+            - '../src/*/Domain/'
+
+    # Toda implementación del puerto DependencyProbe se registra sola en el informe de salud.
+    _instanceof:
+        App\Health\Domain\DependencyProbe:
+            tags: ['devmind.health_probe']
+
+    App\Health\Application\GetHealthReport:
+        arguments:
+            $probes: !tagged_iterator devmind.health_probe
+
+    App\Health\Infrastructure\Probe\PhpRuntimeProbe:
+        arguments:
+            $minimumVersion: '%devmind.php_min_version%'

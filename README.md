@@ -1,0 +1,81 @@
+# DevMind AI
+
+Plataforma para equipos de desarrollo que **audita código, gestiona errores, genera pruebas y analiza el ciclo de vida del desarrollo (SDLC)** con ayuda de IA. Unifica cuatro ideas de producto:
+
+| Módulo | Qué resuelve |
+| --- | --- |
+| CodeGuardian AI | Auditoría de repositorios: OWASP Top 10, malas prácticas, refactorizaciones y puntuación de calidad |
+| BugHunter AI | Gestión de errores: duplicados, gravedad, soluciones sugeridas y vínculo con incidencias históricas |
+| TestForge AI | Generación de pruebas PHPUnit y detección de escenarios sin cubrir |
+| SprintIQ | Análisis del SDLC: cuellos de botella, informes de sprint y deuda técnica |
+
+> **Estado:** Fase 1 de 10 (configuración de Symfony, Docker y Git Flow). Ver [hoja de ruta](#hoja-de-ruta).
+
+## Claude Code vs. API de Claude
+
+Dos usos distintos de IA, documentados por separado:
+
+- **Claude Code** → herramienta con la que se *construye* el proyecto. Registro por fase en [`docs/claude-code/`](docs/claude-code) y reglas en [`CLAUDE.md`](CLAUDE.md).
+- **API de Claude** → funcionalidad *dentro* de la aplicación (análisis de código, clasificación de errores, asistente). Llega en la Fase 6.
+
+## Arquitectura
+
+Hexagonal con DDD ligero. Cada módulo se organiza en tres capas y la dependencia solo apunta hacia dentro; la regla se verifica con un test ([`tests/Architecture`](tests/Architecture)) que falla en el CI si alguien la rompe.
+
+```
+src/<Modulo>/
+├── Domain/          # reglas de negocio puras y puertos (interfaces). Sin Symfony ni Doctrine
+├── Application/     # casos de uso (commands/queries)
+└── Infrastructure/  # adaptadores: HTTP, bases de datos, colas, API de Claude
+```
+
+Decisiones razonadas en [`docs/adr`](docs/adr).
+
+## Puesta en marcha
+
+Requisitos: Docker y Docker Compose.
+
+```bash
+make build      # construye las imágenes
+make up         # levanta php, nginx, postgres, mongo, redis y rabbitmq
+make install    # composer install
+curl http://localhost:8080/health
+```
+
+Respuesta esperada:
+
+```json
+{ "status": "up", "checks": { "php": { "status": "up", "detail": "" } } }
+```
+
+## Calidad
+
+```bash
+make test   # PHPUnit (unitarias, arquitectura y funcionales)
+make stan   # PHPStan nivel 8
+make cs     # PHP CS Fixer (comprobación)
+make qa     # las tres, igual que el CI
+```
+
+El pipeline de [GitHub Actions](.github/workflows/ci.yml) ejecuta lo mismo en cada push y pull request.
+
+## Flujo de trabajo
+
+Git Flow: `main` (producción), `develop` (integración) y `feature/*`, `release/*`, `hotfix/*`. Detalle en [`docs/git-flow.md`](docs/git-flow.md).
+
+## Hoja de ruta
+
+| Fase | Contenido | Días | Estado |
+| --- | --- | --- | --- |
+| 1 | Configuración de Symfony, Docker y Git Flow | 3 | En curso |
+| 2 | Arquitectura y bases de datos | 4 | Pendiente |
+| 3 | Autenticación, usuarios y permisos | 4 | Pendiente |
+| 4 | Dashboard con Twig | 4 | Pendiente |
+| 5 | Integración con repositorios Git | 5 | Pendiente |
+| 6 | Integración de inteligencia artificial | 7 | Pendiente |
+| 7 | Gestión de errores y logs | 5 | Pendiente |
+| 8 | Generación de pruebas automatizadas | 6 | Pendiente |
+| 9 | Seguridad y revisiones OWASP | 4 | Pendiente |
+| 10 | Testing, CI/CD y documentación | 5 | Pendiente |
+
+MVP de alcance acotado, estimación orientativa de 47 días de trabajo; no es una plataforma lista para producción.

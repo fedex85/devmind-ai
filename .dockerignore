@@ -1,0 +1,11 @@
+.git
+.github
+.idea
+.vscode
+var
+vendor
+node_modules
+coverage
+.env.local
+.env.*.local
+docs
