@@ -139,7 +139,7 @@ final class LoginTest extends WebIntegrationTestCase
     }
 
     #[Test]
-    public function anAuthenticatedUserVisitingTheLoginIsSentToMe(): void
+    public function anAuthenticatedUserVisitingTheLoginIsSentToTheHome(): void
     {
         $this->registerUser('ana@example.com', self::PASSWORD);
         $this->logIn('ana@example.com', self::PASSWORD);
@@ -147,7 +147,18 @@ final class LoginTest extends WebIntegrationTestCase
         $this->client->request('GET', '/login');
 
         self::assertResponseRedirects();
-        self::assertStringEndsWith('/me', $this->location());
+        self::assertStringEndsWith('/app', $this->location());
+    }
+
+    #[Test]
+    public function aSuccessfulLoginLandsOnTheHome(): void
+    {
+        $this->registerUser('ana@example.com', self::PASSWORD);
+
+        $this->logIn('ana@example.com', self::PASSWORD);
+
+        self::assertResponseRedirects();
+        self::assertStringEndsWith('/app', $this->location());
     }
 
     private function assertRedirectsToLogin(): void
