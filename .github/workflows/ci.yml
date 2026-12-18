@@ -17,13 +17,40 @@ jobs:
   quality:
     name: Estilo, análisis estático y pruebas
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: devmind
+          POSTGRES_USER: devmind
+          POSTGRES_PASSWORD: devmind
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U devmind -d devmind"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      mongo:
+        image: mongo:8
+        env:
+          MONGO_INITDB_ROOT_USERNAME: devmind
+          MONGO_INITDB_ROOT_PASSWORD: devmind
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval \"db.adminCommand('ping').ok\""
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://devmind:devmind@127.0.0.1:5432/devmind?serverVersion=17&charset=utf8
+      DATABASE_TEST_URL: postgresql://devmind:devmind@127.0.0.1:5432/devmind_test?serverVersion=17&charset=utf8
+      MONGODB_URL: mongodb://devmind:devmind@127.0.0.1:27017
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: intl, mbstring, zip
+          extensions: intl, mbstring, zip, mongodb, pdo_pgsql
           coverage: pcov
           tools: composer:v2
 
@@ -46,5 +73,5 @@ jobs:
       - name: PHPStan
         run: composer stan
 
-      - name: PHPUnit
+      - name: PHPUnit (incluye integración con PostgreSQL y MongoDB)
         run: composer test

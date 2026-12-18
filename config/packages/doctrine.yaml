@@ -1,0 +1,30 @@
+parameters:
+    # Base de datos de pruebas (PostgreSQL). Se puede sobreescribir con la variable de entorno del mismo nombre (CI).
+    env(DATABASE_TEST_URL): 'postgresql://devmind:devmind@postgres:5432/devmind_test?serverVersion=17&charset=utf8'
+
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+        types:
+            organization_id: App\Organization\Infrastructure\Persistence\Doctrine\Type\OrganizationIdType
+            project_id: App\Project\Infrastructure\Persistence\Doctrine\Type\ProjectIdType
+    orm:
+        naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
+        auto_mapping: false
+        # El mapeo es XML y vive en Infrastructure: el dominio queda libre de Doctrine.
+        mappings:
+            Organization:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Organization/Infrastructure/Persistence/Doctrine/Mapping'
+                prefix: 'App\Organization\Domain'
+            Project:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Project/Infrastructure/Persistence/Doctrine/Mapping'
+                prefix: 'App\Project\Domain'
+
+when@test:
+    doctrine:
+        dbal:
+            url: '%env(resolve:DATABASE_TEST_URL)%'

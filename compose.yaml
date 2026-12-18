@@ -9,6 +9,9 @@ services:
       target: dev
     volumes:
       - .:/app
+      # vendor y var viven en volúmenes de Docker: fuera de OneDrive (evita bloqueos de archivos) y mucho más rápidos en Windows.
+      - vendor_data:/app/vendor
+      - var_data:/app/var
     environment:
       APP_ENV: ${APP_ENV:-dev}
     depends_on:
@@ -89,6 +92,8 @@ services:
       retries: 10
 
 volumes:
+  vendor_data:
+  var_data:
   postgres_data:
   mongo_data:
   rabbitmq_data:

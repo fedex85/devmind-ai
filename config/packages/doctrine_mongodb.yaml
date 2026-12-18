@@ -1,0 +1,18 @@
+doctrine_mongodb:
+    connections:
+        default:
+            server: '%env(MONGODB_URL)%'
+    default_database: '%env(MONGODB_DB)%'
+    document_managers:
+        default:
+            auto_mapping: false
+            mappings:
+                Project:
+                    type: xml
+                    is_bundle: false
+                    dir: '%kernel.project_dir%/src/Project/Infrastructure/Persistence/Mongo/Mapping'
+                    prefix: 'App\Project\Infrastructure\Persistence\Mongo\Document'
+
+when@test:
+    doctrine_mongodb:
+        default_database: 'devmind_test'

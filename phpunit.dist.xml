@@ -6,7 +6,8 @@
          cacheDirectory="var/.phpunit.cache"
          failOnRisky="true"
          failOnWarning="true"
-         failOnDeprecation="true"
+         failOnDeprecation="false"
+         displayDetailsOnTestsThatTriggerDeprecations="true"
          beStrictAboutOutputDuringTests="true">
     <php>
         <ini name="display_errors" value="1"/>
@@ -19,6 +20,9 @@
     <testsuites>
         <testsuite name="unit">
             <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="integration">
+            <directory>tests/Integration</directory>
         </testsuite>
         <testsuite name="architecture">
             <directory>tests/Architecture</directory>

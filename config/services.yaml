@@ -12,6 +12,10 @@ services:
         exclude:
             - '../src/Kernel.php'
             - '../src/*/Domain/'
+            - '../src/*/Application/*Command.php'
+            - '../src/*/Application/*Query.php'
+            - '../src/*/Infrastructure/Persistence/Doctrine/Type/'
+            - '../src/*/Infrastructure/Persistence/Mongo/Document/'
 
     # Toda implementación del puerto DependencyProbe se registra sola en el informe de salud.
     _instanceof:
@@ -25,3 +29,9 @@ services:
     App\Health\Infrastructure\Probe\PhpRuntimeProbe:
         arguments:
             $minimumVersion: '%devmind.php_min_version%'
+
+    # Puertos -> adaptadores. Los Domain no se registran como servicios, así que el alias es explícito.
+    App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
+    App\Organization\Domain\OrganizationRepository: '@App\Organization\Infrastructure\Persistence\Doctrine\DoctrineOrganizationRepository'
+    App\Project\Domain\ProjectRepository: '@App\Project\Infrastructure\Persistence\Doctrine\DoctrineProjectRepository'
+    App\Project\Domain\ProjectEventLog: '@App\Project\Infrastructure\Persistence\Mongo\MongoProjectEventLog'
