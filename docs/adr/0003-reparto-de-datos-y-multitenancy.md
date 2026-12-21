@@ -18,7 +18,7 @@ resultados de análisis de IA, conversaciones). Además, varias organizaciones c
 
 Criterio: *si necesita integridad y se consulta por relaciones, va a PostgreSQL; si es un hecho o un resultado que se
 acumula y cuya forma cambia, va a MongoDB.* En esta fase se materializa con `Organization` y `Project` (PostgreSQL) y
-`ProjectEvent` (MongoDB).
+`ProjectEvent` (MongoDB). Desde la Fase 5 también va a MongoDB la foto del repositorio de cada proyecto (`RepositorySnapshot`: ramas, tags y los últimos commits embebidos, una por proyecto y organización; ver ADR 0008).
 
 ### Dominio libre de Doctrine
 El mapeo se define en XML dentro de `Infrastructure/Persistence/*/Mapping`. Las entidades de dominio no llevan atributos
@@ -42,6 +42,7 @@ No hay transacción distribuida entre PostgreSQL y MongoDB. `RegisterProjectHand
 transaccional (PostgreSQL) y después el evento (MongoDB). Si MongoDB fallara tras confirmar PostgreSQL, el proyecto existiría
 sin su evento de registro. Es aceptable en el MVP porque el evento es histórico y no determina el estado del negocio.
 En la Fase 7 se sustituye por eventos publicados con Symfony Messenger sobre RabbitMQ (patrón *outbox*), con reintentos e idempotencia.
+Desde la Fase 5 Messenger ya se usa para sincronizar repositorios (ADR 0008), pero el patrón *outbox* de los eventos sigue siendo trabajo de la Fase 7.
 
 ## Alternativas descartadas
 - **Todo en PostgreSQL con columnas JSONB:** válido, pero no demuestra el criterio de elección y penaliza las escrituras masivas de logs.

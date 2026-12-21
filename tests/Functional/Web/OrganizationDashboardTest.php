@@ -6,7 +6,12 @@ namespace App\Tests\Functional\Web;
 
 use App\Organization\Domain\OrganizationId;
 use App\Organization\Domain\Role;
+use App\Project\Domain\ProjectEvent;
+use App\Project\Domain\ProjectId;
+use App\Project\Infrastructure\Persistence\Mongo\MongoProjectEventLog;
 use App\Tests\Support\WebIntegrationTestCase;
+use Doctrine\ODM\MongoDB\DocumentManager;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\Test;
 
 final class OrganizationDashboardTest extends WebIntegrationTestCase
@@ -67,7 +72,7 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
     }
 
     #[Test]
-    public function theQualityCoverageAndSecurityCardsAreHonestlyEmptyUntilPhaseFive(): void
+    public function theQualityCoverageAndSecurityCardsAreHonestlyEmptyAndNameTheirRealPhase(): void
     {
         $ana = $this->registerUser('ana@example.com');
         $acme = $this->createOrganization('acme');
@@ -78,9 +83,41 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
 
         $cards = $crawler->filter('[data-empty-card]');
         self::assertCount(3, $cards);
+
+        $phases = [];
         foreach ($cards as $card) {
-            self::assertStringContainsString('Disponible con la Fase 5', $card->textContent);
+            $text = preg_replace('/\s+/', ' ', $card->textContent) ?? '';
+            foreach (['Calidad' => 'Fase 6', 'Cobertura' => 'Fase 8', 'Seguridad' => 'Fase 9'] as $title => $phase) {
+                if (str_contains($text, $title)) {
+                    $phases[$title] = str_contains($text, 'Disponible con la '.$phase);
+                }
+            }
         }
+
+        self::assertSame(['Calidad' => true, 'Cobertura' => true, 'Seguridad' => true], $phases);
+    }
+
+    #[Test]
+    public function aSyncedRepositoryAppearsInTheRecentActivity(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Admin);
+        $this->logIn('ana@example.com');
+        $this->recordEvent(new ProjectEvent(
+            $acme,
+            ProjectId::generate(),
+            ProjectEvent::REPOSITORY_SYNCED,
+            ['name' => 'billing-api', 'branches' => 3, 'tags' => 1, 'commits' => 30, 'requestedBy' => $ana->value],
+            new \DateTimeImmutable('2026-12-20T10:00:00+00:00'),
+        ));
+
+        $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
+
+        $activity = $crawler->filter('[data-activity]');
+        self::assertCount(1, $activity);
+        self::assertStringContainsString('repository.synced', $activity->text());
+        self::assertStringContainsString('billing-api', $activity->text());
     }
 
     #[Test]
@@ -134,5 +171,20 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString('<script>alert(1)</script>', $html);
         self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
+    }
+
+    private function recordEvent(ProjectEvent $event): void
+    {
+        $odm = self::getContainer()->get('doctrine_mongodb');
+        if (!$odm instanceof ManagerRegistry) {
+            throw new \LogicException('El registro de Doctrine ODM no está disponible en el contenedor de pruebas.');
+        }
+
+        $documentManager = $odm->getManager();
+        if (!$documentManager instanceof DocumentManager) {
+            throw new \LogicException('No se pudo obtener el DocumentManager por defecto.');
+        }
+
+        (new MongoProjectEventLog($documentManager))->record($event);
     }
 }

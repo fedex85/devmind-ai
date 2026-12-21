@@ -21,7 +21,7 @@
                     <ul class="flex flex-col gap-3">
                         {% for project in projects %}
                             <li data-project class="rounded-lg border border-line bg-panel px-5 py-4">
-                                <span class="block text-base font-semibold">{{ project.name }}</span>
+                                <a href="{{ path('web_project_detail', {organizationId: organizationId.value, projectId: project.id.value}) }}" class="block text-base font-semibold text-ink hover:text-accent hover:underline">{{ project.name }}</a>
                                 <span class="block break-all font-mono text-xs text-ink-muted">{{ project.repositoryUrl }}</span>
                                 <time datetime="{{ project.createdAt|date('c') }}" class="mt-1 block font-mono text-xs text-ink-muted">{{ project.createdAt|date('Y-m-d') }}</time>
                             </li>

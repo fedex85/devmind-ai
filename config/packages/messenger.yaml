@@ -1,0 +1,32 @@
+framework:
+    messenger:
+        failure_transport: failed
+
+        transports:
+            # Cola principal en RabbitMQ. Un error inesperado se reintenta 3 veces con espera creciente
+            # (1 s, 2 s, 4 s); si sigue fallando, el mensaje pasa al transporte `failed`.
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000
+                    multiplier: 2
+
+            # Cola de mensajes que agotaron sus reintentos: se inspecciona con `messenger:failed:show`.
+            failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    exchange:
+                        name: failed
+                    queues:
+                        failed: ~
+
+        routing:
+            App\Git\Infrastructure\Messaging\SyncRepositoryMessage: async
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'
+                failed: 'in-memory://'

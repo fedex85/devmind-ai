@@ -10,7 +10,7 @@ La plataforma es multitenant (ADR 0003). Hace falta saber quién es cada usuario
 ## Decisión
 
 1. **El usuario es global** (`users`, PostgreSQL). Su relación con una organización es una `Membership` (`memberships`) con un `Role`. Un usuario puede estar en varias organizaciones con roles distintos; el rol no es un atributo del usuario.
-2. **Roles fijos como enum del dominio** (`Admin`, `Developer`, `Viewer`) y **permisos como enum** (`projects.view`, `projects.register`, `members.manage`). La matriz rol → permisos está en `Role::permissions()`.
+2. **Roles fijos como enum del dominio** (`Admin`, `Developer`, `Viewer`) y **permisos como enum** (`projects.view`, `projects.register`, `members.manage` y, desde la Fase 5, `repositories.sync`). La matriz rol → permisos está en `Role::permissions()`: el administrador tiene todos, el *developer* puede ver, registrar proyectos y sincronizar repositorios, y el *viewer* solo ve.
 3. **La autorización se aplica en la capa Application** (`OrganizationAccess::assertCan`), antes de cualquier lectura o escritura. Así la regla se prueba sin HTTP y la UI/API futuras no pueden saltársela. `OrganizationVoter` (Fase 4) existe solo para `is_granted` en las plantillas: oculta controles y delega en `Role::can`, pero nunca sustituye la comprobación del caso de uso (ver ADR 0007).
 4. **Denegar por defecto y no filtrar información:** un no miembro y un miembro sin permiso reciben la misma `AccessDenied`, con mensaje genérico.
 5. **Invariante:** toda organización conserva al menos un administrador. El creador queda como primer admin y no se puede degradar ni expulsar al último.
