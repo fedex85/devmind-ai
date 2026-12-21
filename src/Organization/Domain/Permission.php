@@ -9,4 +9,5 @@ enum Permission: string
     case ViewProjects = 'projects.view';
     case RegisterProject = 'projects.register';
     case ManageMembers = 'members.manage';
+    case SyncRepositories = 'repositories.sync';
 }

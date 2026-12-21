@@ -17,6 +17,7 @@ services:
             - '../src/*/Application/*Summary.php'
             - '../src/*/Application/*Dashboard.php'
             - '../src/*/Application/*View.php'
+            - '../src/*/Application/*Overview.php'
             - '../src/*/Infrastructure/Persistence/Doctrine/Type/'
             - '../src/*/Infrastructure/Persistence/Mongo/Document/'
             - '../src/*/Infrastructure/Security/SecurityUser.php'
@@ -42,3 +43,5 @@ services:
     App\Organization\Domain\MembershipRepository: '@App\Organization\Infrastructure\Persistence\Doctrine\DoctrineMembershipRepository'
     App\Project\Domain\ProjectRepository: '@App\Project\Infrastructure\Persistence\Doctrine\DoctrineProjectRepository'
     App\Project\Domain\ProjectEventLog: '@App\Project\Infrastructure\Persistence\Mongo\MongoProjectEventLog'
+    App\Git\Domain\RepositoryReader: '@App\Git\Infrastructure\GitHub\GitHubRepositoryReader'
+    App\Git\Domain\RepositorySnapshots: '@App\Git\Infrastructure\Persistence\Mongo\MongoRepositorySnapshots'

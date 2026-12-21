@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mongo-mapping xmlns="http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping"
+                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                        xsi:schemaLocation="http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping https://www.doctrine-project.org/schemas/odm/doctrine-mongo-mapping.xsd">
+    <document name="App\Git\Infrastructure\Persistence\Mongo\Document\RepositorySnapshotDocument" collection="repository_snapshots">
+        <id field-name="id" strategy="auto"/>
+        <field field-name="organizationId" type="string"/>
+        <field field-name="projectId" type="string"/>
+        <field field-name="status" type="string"/>
+        <field field-name="branches" type="collection"/>
+        <field field-name="tags" type="collection"/>
+        <field field-name="commits" type="collection"/>
+        <field field-name="syncedAt" type="date_immutable" nullable="true"/>
+        <field field-name="error" type="string" nullable="true"/>
+    </document>
+</doctrine-mongo-mapping>

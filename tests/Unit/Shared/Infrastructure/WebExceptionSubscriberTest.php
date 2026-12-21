@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Shared\Infrastructure;
 
 use App\Organization\Domain\AccessDenied;
+use App\Project\Domain\ProjectNotFound;
 use App\Shared\Infrastructure\Http\WebExceptionSubscriber;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -57,6 +58,17 @@ final class WebExceptionSubscriberTest extends TestCase
     public function aMissingRouteBecomesTheNotFoundPage(): void
     {
         $event = $this->eventFor(new NotFoundHttpException());
+
+        $this->subscriber->onException($event);
+
+        self::assertSame(404, $event->getResponse()?->getStatusCode());
+        self::assertSame('no encontrado', $event->getResponse()->getContent());
+    }
+
+    #[Test]
+    public function aMissingProjectBecomesTheNotFoundPage(): void
+    {
+        $event = $this->eventFor(ProjectNotFound::create());
 
         $this->subscriber->onException($event);
 
