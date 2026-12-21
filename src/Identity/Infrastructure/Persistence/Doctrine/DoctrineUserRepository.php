@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Identity\Infrastructure\Persistence\Doctrine;
 
 use App\Identity\Domain\User;
+use App\Identity\Domain\UserAlreadyRegistered;
 use App\Identity\Domain\UserId;
 use App\Identity\Domain\UserRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class DoctrineUserRepository implements UserRepository
@@ -15,10 +17,18 @@ final readonly class DoctrineUserRepository implements UserRepository
     {
     }
 
+    /**
+     * El índice único es la garantía final: si dos peticiones simultáneas pasan la comprobación previa,
+     * la segunda se traduce al error del dominio en lugar de terminar en un 500.
+     */
     public function save(User $user): void
     {
-        $this->entityManager->persist($user);
-        $this->entityManager->flush();
+        try {
+            $this->entityManager->persist($user);
+            $this->entityManager->flush();
+        } catch (UniqueConstraintViolationException) {
+            throw UserAlreadyRegistered::withEmail($user->email());
+        }
     }
 
     public function ofId(UserId $id): ?User
