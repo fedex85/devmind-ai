@@ -24,6 +24,28 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  # Consume la cola `async` de RabbitMQ (sincronización de repositorios). Se recicla cada hora y Docker lo reinicia.
+  worker:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: dev
+    command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=256M -vv
+    restart: unless-stopped
+    volumes:
+      - .:/app
+      - vendor_data:/app/vendor
+      - var_data:/app/var
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
   nginx:
     image: nginx:1.27-alpine
     ports:

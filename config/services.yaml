@@ -18,6 +18,7 @@ services:
             - '../src/*/Application/*Dashboard.php'
             - '../src/*/Application/*View.php'
             - '../src/*/Application/*Overview.php'
+            - '../src/*/Infrastructure/Messaging/*Message.php'
             - '../src/*/Infrastructure/Persistence/Doctrine/Type/'
             - '../src/*/Infrastructure/Persistence/Mongo/Document/'
             - '../src/*/Infrastructure/Security/SecurityUser.php'
@@ -45,3 +46,4 @@ services:
     App\Project\Domain\ProjectEventLog: '@App\Project\Infrastructure\Persistence\Mongo\MongoProjectEventLog'
     App\Git\Domain\RepositoryReader: '@App\Git\Infrastructure\GitHub\GitHubRepositoryReader'
     App\Git\Domain\RepositorySnapshots: '@App\Git\Infrastructure\Persistence\Mongo\MongoRepositorySnapshots'
+    App\Git\Domain\RepositorySyncQueue: '@App\Git\Infrastructure\Messaging\MessengerRepositorySyncQueue'
