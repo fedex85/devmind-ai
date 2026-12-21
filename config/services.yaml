@@ -18,6 +18,7 @@ services:
             - '../src/*/Application/*Dashboard.php'
             - '../src/*/Application/*View.php'
             - '../src/*/Application/*Overview.php'
+            - '../src/*/Application/*Activity.php'
             - '../src/*/Infrastructure/Messaging/*Message.php'
             - '../src/*/Infrastructure/Persistence/Doctrine/Type/'
             - '../src/*/Infrastructure/Persistence/Mongo/Document/'
