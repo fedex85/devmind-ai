@@ -25,6 +25,9 @@ FROM base AS dev
 RUN install-php-extensions pcov \
     && cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
 
+# Más caché de rutas y de OPcache: en Windows cada lectura de la carpeta compartida es lenta.
+COPY docker/php/conf.d/dev.ini $PHP_INI_DIR/conf.d/zz-dev.ini
+
 ENV APP_ENV=dev
 
 # ---------- Producción: sin dependencias de desarrollo (se endurecerá en la Fase 10) ----------
