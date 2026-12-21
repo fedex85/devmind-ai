@@ -1,0 +1,55 @@
+{#
+  Estructura de las páginas de una organización: barra lateral con las secciones y las etapas del ciclo
+  de desarrollo, y el contenido a la derecha. Variables: organization (OrganizationId), actorRole (Role),
+  current ('dashboard' | 'projects' | 'members').
+#}
+{% extends 'base.html.twig' %}
+
+{% block page %}
+    {% set stages = [
+        {key: 'code', name: 'Código', phase: null, color: 'var(--color-stage-code)'},
+        {key: 'quality', name: 'Calidad', phase: 6, color: 'var(--color-stage-quality)'},
+        {key: 'tests', name: 'Pruebas', phase: 8, color: 'var(--color-stage-tests)'},
+        {key: 'security', name: 'Seguridad', phase: 9, color: 'var(--color-stage-security)'},
+    ] %}
+    <div class="flex min-h-screen flex-wrap">
+        <nav aria-label="Secciones" class="flex w-full flex-col gap-1 border-b border-line px-4 py-6 md:w-64 md:border-b-0 md:border-r">
+            <a href="{{ path('app_home') }}" class="mb-6 flex items-center gap-2.5 px-2.5 py-1">
+                <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="none" stroke="currentColor" stroke-width="2" class="text-accent"/><path d="M8 9l-3 4 3 4M18 9l3 4-3 4M14 7l-2 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" class="text-accent"/></svg>
+                <span class="text-lg font-semibold text-ink">DevMind AI</span>
+            </a>
+            {% set links = [
+                {key: 'dashboard', label: 'Resumen', href: path('web_organization_dashboard', {organizationId: organization.value}), show: true},
+                {key: 'projects', label: 'Proyectos', href: path('web_projects_index', {organizationId: organization.value}), show: true},
+                {key: 'members', label: 'Miembros', href: path('web_members_index', {organizationId: organization.value}), show: is_granted('members.manage', organization)},
+            ] %}
+            {% for link in links|filter(link => link.show) %}
+                <a data-link="{{ link.key }}" href="{{ link.href }}"
+                   {% if link.key == current %}aria-current="page"{% endif %}
+                   class="rounded-lg px-3 py-2.5 text-[15px] {{ link.key == current ? 'bg-panel-raised font-medium text-ink' : 'text-ink-soft hover:bg-panel hover:text-ink' }}">{{ link.label }}</a>
+            {% endfor %}
+
+            <p class="mx-3 mb-1.5 mt-5 text-xs text-ink-muted">Ciclo de desarrollo</p>
+            {% for stage in stages %}
+                <div class="flex items-center gap-2.5 px-3 py-2 text-sm {{ stage.phase ? 'text-ink-soft' : 'text-ink' }}">
+                    <span class="size-2.5 rounded-full border-2" style="border-color: {{ stage.color }};{% if not stage.phase %} background: {{ stage.color }};{% endif %}"></span>
+                    <span>{{ stage.name }}</span>
+                    <span class="ml-auto text-xs text-ink-muted">{{ stage.phase ? 'Fase ' ~ stage.phase : 'activa' }}</span>
+                </div>
+            {% endfor %}
+
+            {% if app.user %}
+                <div class="mt-auto flex items-center gap-2.5 border-t border-line px-3 pt-4">
+                    <span class="flex min-w-0 flex-col text-[13px]">
+                        <span class="truncate text-ink">{{ app.user.userIdentifier }}</span>
+                        <span data-role class="text-ink-muted">{{ actorRole.value }}</span>
+                    </span>
+                    <a href="{{ path('app_logout') }}" class="ml-auto text-[13px] text-accent hover:underline">Salir</a>
+                </div>
+            {% endif %}
+        </nav>
+        <main class="min-w-0 flex-[999_1_560px] px-5 py-7 md:px-8">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+{% endblock %}

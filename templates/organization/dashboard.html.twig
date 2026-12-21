@@ -1,64 +1,172 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout/organization.html.twig' %}
+
+{% set organization = dashboard.organizationId %}
+{% set organizationId = organization.value %}
+{% set actorRole = dashboard.actorRole %}
+{% set current = 'dashboard' %}
 
 {% block title %}{{ dashboard.organizationName }} · DevMind AI{% endblock %}
 
-{% block nav %}
-    <a href="{{ path('app_home') }}" class="text-[13px] text-ink-soft hover:text-ink">← Organizaciones</a>
-{% endblock %}
+{% block content %}
+    {% set eventLabels = {
+        'project.registered': {label: 'Proyecto registrado', color: 'var(--color-ink-muted)'},
+        'repository.synced': {label: 'Repositorio sincronizado', color: 'var(--color-stage-code)'},
+        'repository.sync_failed': {label: 'Sincronización fallida', color: 'var(--color-accent)'},
+    } %}
+    {% set kindStyles = {
+        main: {label: 'main', color: '#9aa6b6'},
+        develop: {label: 'develop', color: '#6f7c8e'},
+        feature: {label: 'feature', color: 'var(--color-stage-code)'},
+        release: {label: 'release', color: 'var(--color-accent)'},
+        hotfix: {label: 'hotfix', color: '#e07a6a'},
+        other: {label: 'otras', color: '#4a5566'},
+    } %}
+    {% set statusStyles = {
+        synced: {label: 'Sincronizado', classes: 'bg-ok-bg text-ok', bar: 'var(--color-stage-code)'},
+        failed: {label: 'Falló al sincronizar', classes: 'bg-warn-bg text-warn', bar: 'var(--color-accent)'},
+        pending: {label: 'Sincronizando…', classes: 'bg-panel-raised text-ink-soft', bar: 'var(--color-ink-muted)'},
+        none: {label: 'Sin sincronizar', classes: 'bg-panel-raised text-ink-soft', bar: 'var(--color-line-strong)'},
+    } %}
 
-{% block body %}
-    <div class="mx-auto flex max-w-5xl flex-col gap-8">
-        <div class="flex flex-wrap items-center gap-3">
-            <h1 class="text-2xl font-semibold">{{ dashboard.organizationName }}</h1>
-            <span data-role class="rounded border border-accent-line px-2 py-0.5 font-mono text-xs text-accent">{{ dashboard.actorRole.value }}</span>
-            <nav aria-label="Secciones" class="ml-auto flex items-center gap-4 text-sm">
-                <a data-link="projects" href="{{ path('web_projects_index', {organizationId: dashboard.organizationId.value}) }}" class="text-accent hover:underline">Ver proyectos →</a>
-                {% if is_granted('members.manage', dashboard.organizationId) %}
-                    <a data-link="members" href="{{ path('web_members_index', {organizationId: dashboard.organizationId.value}) }}" class="text-accent hover:underline">Gestionar miembros →</a>
-                {% endif %}
-            </nav>
-        </div>
+    <div class="mx-auto flex max-w-6xl flex-col gap-6">
+        <header class="flex flex-wrap items-end gap-4">
+            <div class="flex flex-col gap-1.5">
+                <h1 class="font-display text-4xl font-semibold leading-none tracking-tight md:text-[44px]">{{ dashboard.organizationName }}</h1>
+                <p aria-label="Cifras" class="text-[15px] text-ink-soft">
+                    <span data-metric="projects"><span data-value>{{ dashboard.projectCount }}</span> {{ dashboard.projectCount == 1 ? 'proyecto' : 'proyectos' }}</span>
+                    ·
+                    <span data-metric="members-admin"><span data-value>{{ dashboard.membersByRole.admin }}</span> admin</span>,
+                    <span data-metric="members-developer"><span data-value>{{ dashboard.membersByRole.developer }}</span> developer</span>,
+                    <span data-metric="members-viewer"><span data-value>{{ dashboard.membersByRole.viewer }}</span> viewer</span>
+                </p>
+            </div>
+            {% if is_granted('projects.register', organization) %}
+                <a data-link="register-project" href="{{ path('web_projects_index', {organizationId: organizationId}) }}"
+                   class="ml-auto rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:brightness-110">Registrar proyecto</a>
+            {% endif %}
+        </header>
 
-        <section aria-label="Cifras" class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {% set metrics = [
-                {key: 'projects', label: 'Proyectos', value: dashboard.projectCount},
-                {key: 'members-admin', label: 'Admins', value: dashboard.membersByRole.admin},
-                {key: 'members-developer', label: 'Developers', value: dashboard.membersByRole.developer},
-                {key: 'members-viewer', label: 'Viewers', value: dashboard.membersByRole.viewer},
-            ] %}
-            {% for metric in metrics %}
-                <div data-metric="{{ metric.key }}" class="rounded-lg border border-line bg-panel px-4 py-3">
-                    <p class="text-xs text-ink-muted">{{ metric.label }}</p>
-                    <p data-value class="mt-1 font-mono text-2xl text-ink">{{ metric.value }}</p>
+        <section aria-label="Etapas del ciclo de desarrollo" class="grid grid-cols-1 overflow-hidden rounded-2xl border border-line sm:grid-cols-2 xl:grid-cols-4">
+            <div data-stage="code" class="flex flex-col gap-3.5 border-t-4 border-stage-code bg-stage-code-panel px-5 py-5">
+                <div class="flex items-center gap-2.5">
+                    <span class="size-3 rounded-full bg-stage-code"></span>
+                    <h2 class="font-display text-[22px] font-semibold">Código</h2>
+                    <span class="ml-auto text-xs text-ok">activa</span>
                 </div>
+                {% if activity.hasData %}
+                    <dl class="grid grid-cols-3 gap-2">
+                        <div><dd data-value="repositories" class="text-[28px] font-semibold tabular-nums">{{ activity.syncedRepositories }}</dd><dt class="text-[13px] text-ink-soft">repos sincr.</dt></div>
+                        <div><dd data-value="commits" class="text-[28px] font-semibold tabular-nums">{{ activity.recentCommits }}</dd><dt class="text-[13px] text-ink-soft">commits recientes</dt></div>
+                        <div><dd data-value="branches" class="text-[28px] font-semibold tabular-nums">{{ activity.branches }}</dd><dt class="text-[13px] text-ink-soft">ramas</dt></div>
+                    </dl>
+                {% else %}
+                    <p data-empty-code class="text-sm leading-relaxed text-ink-soft">Sincroniza el repositorio de un proyecto para ver aquí sus commits y ramas.</p>
+                {% endif %}
+            </div>
+            {% for stage in [
+                {title: 'Calidad', phase: 6, color: 'var(--color-stage-quality)', text: 'Revisión del código con IA: diseño, complejidad y deuda técnica.'},
+                {title: 'Pruebas', phase: 8, color: 'var(--color-stage-tests)', text: 'Cobertura de las pruebas y generación de las que faltan.'},
+                {title: 'Seguridad', phase: 9, color: 'var(--color-stage-security)', text: 'Dependencias vulnerables y secretos expuestos.'},
+            ] %}
+                <section data-empty-card class="flex flex-col gap-2.5 border-l border-t-4 border-l-line border-dashed bg-panel px-5 py-5" style="border-top-color: {{ stage.color }}">
+                    <div class="flex items-center gap-2.5">
+                        <span class="size-3 rounded-full border-2" style="border-color: {{ stage.color }}"></span>
+                        <h2 class="font-display text-[22px] font-semibold text-ink-soft">{{ stage.title }}</h2>
+                    </div>
+                    <p class="text-sm leading-relaxed text-ink-soft">{{ stage.text }}</p>
+                    <p class="mt-auto text-xs text-ink-muted">Disponible con la Fase {{ stage.phase }}</p>
+                </section>
             {% endfor %}
         </section>
 
-        <div class="flex flex-wrap items-start gap-6">
-            <section aria-label="Actividad reciente" class="min-w-0 flex-[3_1_420px]">
-                <h2 class="mb-3 text-base font-semibold">Actividad reciente</h2>
-                {% if dashboard.recentActivity is empty %}
-                    <div data-empty-activity class="rounded-lg border border-dashed border-hairline px-5 py-6 text-sm text-ink-muted">
-                        Todavía no hay actividad en esta organización.
+        {% if activity.hasData %}
+            <div class="flex flex-wrap gap-4">
+                <section aria-label="Commits recientes por día" class="min-w-0 flex-[3_1_480px] rounded-xl border border-line bg-panel p-5">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <h2 class="text-base font-semibold">Commits recientes por día</h2>
+                        <span class="text-[13px] text-ink-muted">últimos {{ activity.commitsByDay|length }} días · en ámbar, la última semana</span>
                     </div>
+                    <div data-commits-chart role="img" aria-label="{{ activity.recentCommits }} commits recientes en los últimos {{ activity.commitsByDay|length }} días"
+                         class="mt-5 flex h-44 items-end gap-1 border-b border-line-strong">
+                        {% for day in activity.commitsByDay %}
+                            <div data-day="{{ day.day }}" data-count="{{ day.count }}" title="{{ day.day }}: {{ day.count }}"
+                                 class="min-h-0.5 flex-1 rounded-t-sm {{ loop.revindex <= 7 ? 'bg-accent' : 'bg-stage-code' }}"
+                                 style="height: {{ (day.count / activity.busiestDay * 100)|round }}%"></div>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-2 flex justify-between text-xs text-ink-muted">
+                        <span>{{ (activity.commitsByDay|first).day|date('d/m') }}</span>
+                        <span>{{ (activity.commitsByDay|last).day|date('d/m') }}</span>
+                    </div>
+                </section>
+
+                <section data-branch-kind-summary aria-label="Ramas por tipo" class="flex min-w-0 flex-[2_1_300px] flex-col gap-3.5 rounded-xl border border-line bg-panel p-5">
+                    <h2 class="text-base font-semibold">Ramas por tipo · Git Flow</h2>
+                    {% set usedKinds = activity.branchesByKind|filter(count => count > 0) %}
+                    <div class="flex h-3.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                        {% for kind, count in usedKinds %}
+                            <div style="flex: {{ count }}; background: {{ kindStyles[kind].color }}"></div>
+                        {% endfor %}
+                    </div>
+                    <ul class="flex flex-col gap-2">
+                        {% for kind, count in usedKinds %}
+                            <li data-kind="{{ kind }}" data-count="{{ count }}" class="flex items-center gap-2.5 text-sm">
+                                <span class="size-2.5 rounded-sm" style="background: {{ kindStyles[kind].color }}"></span>
+                                <span class="text-ink-soft">{{ kindStyles[kind].label }}</span>
+                                <span class="ml-auto tabular-nums">{{ count }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            </div>
+        {% endif %}
+
+        <div class="flex flex-wrap gap-4">
+            <section aria-label="Proyectos" class="min-w-0 flex-[3_1_480px] rounded-xl border border-line bg-panel p-5">
+                <div class="mb-2 flex items-baseline justify-between">
+                    <h2 class="text-base font-semibold">Proyectos</h2>
+                    <a data-link="projects-all" href="{{ path('web_projects_index', {organizationId: organizationId}) }}" class="text-sm text-accent hover:underline">Ver todos</a>
+                </div>
+                {% if projects is empty %}
+                    <p data-empty-projects class="border-t border-line py-4 text-sm text-ink-soft">Todavía no hay proyectos. Registra el primero para empezar a seguir su repositorio.</p>
                 {% else %}
-                    <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-panel font-mono text-xs">
-                        {% for event in dashboard.recentActivity %}
-                            <li data-activity class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5">
-                                <time datetime="{{ event.occurredAt|date('c') }}" class="text-ink-muted">{{ event.occurredAt|date('Y-m-d H:i') }}</time>
-                                <span class="text-accent">{{ event.type }}</span>
-                                <span class="text-ink">{{ event.payload.name|default('') }}</span>
+                    <ul>
+                        {% for project in projects %}
+                            {% set status = activity.statusByProject[project.id.value] ?? null %}
+                            {% set statusKey = status ? status.value : 'none' %}
+                            <li data-project="{{ project.id.value }}" data-project-status="{{ statusKey }}" class="flex flex-wrap items-center gap-3 border-t border-line py-3 text-sm">
+                                <a href="{{ path('web_project_detail', {organizationId: organizationId, projectId: project.id.value}) }}" class="min-w-32 font-medium text-ink hover:text-accent hover:underline">{{ project.name }}</a>
+                                <span class="break-all font-mono text-[13px] text-ink-muted">{{ project.repositoryUrl|replace({'https://github.com/': ''}) }}</span>
+                                <span class="ml-auto flex gap-1" aria-hidden="true">
+                                    <span class="h-1.5 w-5 rounded-full" style="background: {{ statusStyles[statusKey].bar }}"></span>
+                                    <span class="h-1.5 w-5 rounded-full bg-line-strong"></span>
+                                    <span class="h-1.5 w-5 rounded-full bg-line-strong"></span>
+                                    <span class="h-1.5 w-5 rounded-full bg-line-strong"></span>
+                                </span>
+                                <span class="rounded-md px-2.5 py-0.5 text-[13px] {{ statusStyles[statusKey].classes }}">{{ statusStyles[statusKey].label }}</span>
                             </li>
                         {% endfor %}
                     </ul>
                 {% endif %}
             </section>
 
-            <aside aria-label="Próximamente" class="flex min-w-0 flex-[2_1_280px] flex-col gap-3">
-                {% include 'components/empty_card.html.twig' with {title: 'Calidad', phase: 6} only %}
-                {% include 'components/empty_card.html.twig' with {title: 'Cobertura', phase: 8} only %}
-                {% include 'components/empty_card.html.twig' with {title: 'Seguridad', phase: 9} only %}
-            </aside>
+            <section aria-label="Actividad reciente" class="min-w-0 flex-[2_1_300px] rounded-xl border border-line bg-panel p-5">
+                <h2 class="mb-2 text-base font-semibold">Actividad reciente</h2>
+                {% if dashboard.recentActivity is empty %}
+                    <p data-empty-activity class="border-t border-line py-4 text-sm text-ink-soft">Todavía no hay actividad en esta organización.</p>
+                {% else %}
+                    <ul>
+                        {% for event in dashboard.recentActivity %}
+                            {% set style = eventLabels[event.type] ?? {label: event.type, color: 'var(--color-ink-muted)'} %}
+                            <li data-activity data-event-type="{{ event.type }}" class="flex gap-3 border-t border-line py-2.5 text-sm">
+                                <span class="mt-1.5 size-2 flex-none rounded-full" style="background: {{ style.color }}"></span>
+                                <span class="flex-1"><span class="text-ink-soft">{{ style.label }}</span> {{ event.payload.name|default('') }}</span>
+                                <time datetime="{{ event.occurredAt|date('c') }}" class="text-ink-muted">{{ event.occurredAt|date('d/m H:i') }}</time>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
         </div>
     </div>
 {% endblock %}

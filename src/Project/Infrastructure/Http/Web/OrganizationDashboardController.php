@@ -4,14 +4,22 @@ declare(strict_types=1);
 
 namespace App\Project\Infrastructure\Http\Web;
 
+use App\Git\Application\GetRepositoryActivityHandler;
+use App\Git\Application\GetRepositoryActivityQuery;
 use App\Identity\Infrastructure\Security\CurrentActor;
 use App\Project\Application\GetOrganizationDashboardHandler;
 use App\Project\Application\GetOrganizationDashboardQuery;
+use App\Project\Application\ListProjectsHandler;
+use App\Project\Application\ListProjectsQuery;
 use App\Shared\Infrastructure\Http\UuidRequirement;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Twig\Environment;
 
+/**
+ * Compone el dashboard con tres lecturas independientes. La composición vive aquí, en Infrastructure,
+ * para que `Project` no dependa de `Git` (ADR 0008 y ADR 0009).
+ */
 #[Route(
     '/app/organizations/{organizationId}',
     name: 'web_organization_dashboard',
@@ -21,7 +29,9 @@ use Twig\Environment;
 final readonly class OrganizationDashboardController
 {
     public function __construct(
-        private GetOrganizationDashboardHandler $handler,
+        private GetOrganizationDashboardHandler $dashboard,
+        private ListProjectsHandler $projects,
+        private GetRepositoryActivityHandler $repositoryActivity,
         private CurrentActor $actor,
         private Environment $twig,
     ) {
@@ -29,8 +39,15 @@ final readonly class OrganizationDashboardController
 
     public function __invoke(string $organizationId): Response
     {
-        $dashboard = ($this->handler)(new GetOrganizationDashboardQuery($this->actor->id()->value, $organizationId));
+        $actorId = $this->actor->id()->value;
 
-        return new Response($this->twig->render('organization/dashboard.html.twig', ['dashboard' => $dashboard]));
+        // Primero el dashboard: aplica la autorización y fija el 403 igual para organización ajena e inexistente.
+        $dashboard = ($this->dashboard)(new GetOrganizationDashboardQuery($actorId, $organizationId));
+
+        return new Response($this->twig->render('organization/dashboard.html.twig', [
+            'dashboard' => $dashboard,
+            'projects' => ($this->projects)(new ListProjectsQuery($actorId, $organizationId)),
+            'activity' => ($this->repositoryActivity)(new GetRepositoryActivityQuery($actorId, $organizationId)),
+        ]));
     }
 }

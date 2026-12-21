@@ -2,31 +2,45 @@
 @source "../../templates";
 
 /*
- * Tokens de la propuesta visual B («consola oscura compacta»). Son provisionales: el dashboard se
- * rediseñará más adelante, y cambiar estos valores restyla toda la interfaz sin tocar las pantallas.
+ * Tokens de la propuesta «Sala de control + recorrido del SDLC» (ADR 0009): base grafito, ámbar para la
+ * acción principal y lo que pide atención, y un color por etapa del ciclo de desarrollo. Cambiar estos
+ * valores restyla toda la interfaz sin tocar las pantallas.
  */
 @theme {
     --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", ui-sans-serif, sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-    --color-ground: #0e1217;
-    --color-panel: #121820;
-    --color-panel-raised: #1c2530;
-    --color-line: #232b36;
-    --color-line-strong: #2e3948;
+    --color-ground: #11161d;
+    --color-panel: #18202a;
+    --color-panel-raised: #1e2733;
+    --color-line: #222b37;
+    --color-line-strong: #2a3442;
     --color-hairline: #3a4656;
 
-    --color-ink: #e6eaf0;
-    --color-ink-soft: #b4bdca;
-    --color-ink-muted: #9aa5b4;
+    --color-ink: #e4e9f0;
+    --color-ink-soft: #aeb8c6;
+    --color-ink-muted: #8e99a9;
 
-    --color-accent: #7dd3c0;
-    --color-accent-ink: #08201b;
-    --color-accent-line: #2f6f63;
+    --color-accent: #e3a447;
+    --color-accent-ink: #241604;
+    --color-accent-line: #6b5024;
+
+    --color-ok: #9ee0cf;
+    --color-ok-bg: #17302a;
+    --color-warn: #f2c27a;
+    --color-warn-bg: #3a2a12;
 
     --color-danger: #f2a0a0;
     --color-danger-bg: #2a1517;
     --color-danger-line: #6b2b2f;
+
+    /* Etapas del ciclo de desarrollo. */
+    --color-stage-code: #5fc7ae;
+    --color-stage-code-panel: #16283a;
+    --color-stage-quality: #9c8ce0;
+    --color-stage-tests: #6fa4e6;
+    --color-stage-security: #e99a84;
 }
 
 @layer base {
