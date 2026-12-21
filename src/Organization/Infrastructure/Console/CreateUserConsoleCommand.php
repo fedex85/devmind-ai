@@ -15,6 +15,7 @@ use App\Organization\Domain\Organization;
 use App\Organization\Domain\OrganizationAlreadyExists;
 use App\Organization\Domain\OrganizationId;
 use App\Organization\Domain\OrganizationRepository;
+use App\Shared\Domain\TransactionManager;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -38,6 +39,7 @@ final class CreateUserConsoleCommand extends Command
         private readonly RegisterUserHandler $registerUser,
         private readonly CreateOrganizationHandler $createOrganization,
         private readonly OrganizationRepository $organizations,
+        private readonly TransactionManager $transactions,
     ) {
         parent::__construct();
     }
@@ -78,10 +80,13 @@ final class CreateUserConsoleCommand extends Command
                 return Command::FAILURE;
             }
 
-            $userId = ($this->registerUser)(new RegisterUserCommand($email, $password));
-            if (null !== $organizationName) {
-                ($this->createOrganization)(new CreateOrganizationCommand($userId->value, $organizationName, $slug));
-            }
+            // Usuario y organización en una sola transacción: si la organización falla, el usuario tampoco queda creado.
+            $this->transactions->transactional(function () use ($email, $password, $organizationName, $slug): void {
+                $userId = ($this->registerUser)(new RegisterUserCommand($email, $password));
+                if (null !== $organizationName) {
+                    ($this->createOrganization)(new CreateOrganizationCommand($userId->value, $organizationName, $slug));
+                }
+            });
         } catch (UserAlreadyRegistered|OrganizationAlreadyExists|\InvalidArgumentException $exception) {
             $io->error($exception->getMessage());
 

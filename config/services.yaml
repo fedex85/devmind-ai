@@ -39,6 +39,7 @@ services:
 
     # Puertos -> adaptadores. Los Domain no se registran como servicios, así que el alias es explícito.
     App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
+    App\Shared\Domain\TransactionManager: '@App\Shared\Infrastructure\Persistence\Doctrine\DoctrineTransactionManager'
     App\Identity\Domain\UserRepository: '@App\Identity\Infrastructure\Persistence\Doctrine\DoctrineUserRepository'
     App\Identity\Domain\PasswordHasher: '@App\Identity\Infrastructure\Security\NativePasswordHasherAdapter'
     App\Organization\Domain\OrganizationRepository: '@App\Organization\Infrastructure\Persistence\Doctrine\DoctrineOrganizationRepository'

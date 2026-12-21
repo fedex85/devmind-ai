@@ -16,10 +16,12 @@ use App\Organization\Domain\OrganizationId;
 use App\Organization\Domain\OrganizationRepository;
 use App\Organization\Domain\Role;
 use App\Shared\Domain\Clock;
+use App\Shared\Domain\TransactionManager;
 
 /**
  * Crear una organización no requiere permisos previos (aún no existe), pero el creador debe ser un
- * usuario real y queda como primer administrador: nunca hay organizaciones huérfanas.
+ * usuario real y queda como primer administrador: nunca hay organizaciones huérfanas. La organización y
+ * la pertenencia se guardan en una sola transacción, así que no puede quedar una sin la otra.
  */
 final readonly class CreateOrganizationHandler
 {
@@ -28,6 +30,7 @@ final readonly class CreateOrganizationHandler
         private UserRepository $users,
         private MembershipRepository $memberships,
         private Clock $clock,
+        private TransactionManager $transactions,
     ) {
     }
 
@@ -45,8 +48,10 @@ final readonly class CreateOrganizationHandler
             throw OrganizationAlreadyExists::withSlug($organization->slug());
         }
 
-        $this->organizations->save($organization);
-        $this->memberships->save(Membership::join(MembershipId::generate(), $organization->id(), $ownerId, Role::Admin, $now));
+        $this->transactions->transactional(function () use ($organization, $ownerId, $now): void {
+            $this->organizations->save($organization);
+            $this->memberships->save(Membership::join(MembershipId::generate(), $organization->id(), $ownerId, Role::Admin, $now));
+        });
 
         return $organization->id();
     }
