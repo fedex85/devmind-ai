@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Web;
 
+use App\Git\Domain\Branch;
+use App\Git\Domain\BranchKind;
+use App\Git\Domain\CommitSummary;
+use App\Git\Domain\RepositorySnapshot;
+use App\Git\Infrastructure\Persistence\Mongo\Document\RepositorySnapshotDocument;
+use App\Git\Infrastructure\Persistence\Mongo\MongoRepositorySnapshots;
 use App\Organization\Domain\OrganizationId;
 use App\Organization\Domain\Role;
 use App\Project\Domain\ProjectEvent;
@@ -16,6 +22,13 @@ use PHPUnit\Framework\Attributes\Test;
 
 final class OrganizationDashboardTest extends WebIntegrationTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->documentManager()->getDocumentCollection(RepositorySnapshotDocument::class)->deleteMany([]);
+    }
+
     #[Test]
     public function anonymousVisitorsAreSentToTheLogin(): void
     {
@@ -51,7 +64,8 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
         $activity = $crawler->filter('[data-activity]');
         self::assertCount(1, $activity);
         self::assertStringContainsString('billing-api', $activity->text());
-        self::assertStringContainsString('project.registered', $activity->text());
+        self::assertStringContainsString('Proyecto registrado', $activity->text());
+        self::assertSame('project.registered', $activity->attr('data-event-type'));
     }
 
     #[Test]
@@ -72,7 +86,7 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
     }
 
     #[Test]
-    public function theQualityCoverageAndSecurityCardsAreHonestlyEmptyAndNameTheirRealPhase(): void
+    public function theQualityTestsAndSecurityStagesAreHonestlyEmptyAndNameTheirRealPhase(): void
     {
         $ana = $this->registerUser('ana@example.com');
         $acme = $this->createOrganization('acme');
@@ -87,14 +101,139 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
         $phases = [];
         foreach ($cards as $card) {
             $text = preg_replace('/\s+/', ' ', $card->textContent) ?? '';
-            foreach (['Calidad' => 'Fase 6', 'Cobertura' => 'Fase 8', 'Seguridad' => 'Fase 9'] as $title => $phase) {
+            foreach (['Calidad' => 'Fase 6', 'Pruebas' => 'Fase 8', 'Seguridad' => 'Fase 9'] as $title => $phase) {
                 if (str_contains($text, $title)) {
                     $phases[$title] = str_contains($text, 'Disponible con la '.$phase);
                 }
             }
         }
 
-        self::assertSame(['Calidad' => true, 'Cobertura' => true, 'Seguridad' => true], $phases);
+        self::assertSame(['Calidad' => true, 'Pruebas' => true, 'Seguridad' => true], $phases);
+    }
+
+    #[Test]
+    public function withoutRepositoriesTheCodeStageInvitesToSyncOne(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Admin);
+        $this->logIn('ana@example.com');
+
+        $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
+
+        self::assertCount(1, $crawler->filter('[data-stage="code"] [data-empty-code]'));
+        self::assertCount(0, $crawler->filter('[data-commits-chart]'));
+        self::assertCount(0, $crawler->filter('[data-branch-kind-summary]'));
+    }
+
+    #[Test]
+    public function aSyncedRepositoryFeedsTheCodeStageTheChartAndTheBranchKinds(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Developer);
+        $this->logIn('ana@example.com');
+        $projectId = $this->registerProject($acme, 'billing-api');
+        $today = new \DateTimeImmutable('today 12:00', new \DateTimeZone('UTC'));
+        $this->seed(RepositorySnapshot::synced(
+            $acme,
+            $projectId,
+            [
+                new Branch('main', BranchKind::Main, 'a1'),
+                new Branch('develop', BranchKind::Develop, 'b2'),
+                new Branch('feature/login', BranchKind::Feature, 'c3'),
+                new Branch('feature/pagos', BranchKind::Feature, 'd4'),
+            ],
+            [],
+            [
+                new CommitSummary('a1', 'Ana', 'Hoy', $today),
+                new CommitSummary('b2', 'Ana', 'Hoy también', $today->modify('-1 hour')),
+                new CommitSummary('c3', 'Luis', 'Hace tres días', $today->modify('-3 days')),
+                new CommitSummary('d4', 'Luis', 'Hace dos meses', $today->modify('-60 days')),
+            ],
+            $today,
+        ));
+
+        $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
+
+        self::assertSame('1', trim($crawler->filter('[data-stage="code"] [data-value="repositories"]')->text()));
+        self::assertSame('3', trim($crawler->filter('[data-stage="code"] [data-value="commits"]')->text()));
+        self::assertSame('4', trim($crawler->filter('[data-stage="code"] [data-value="branches"]')->text()));
+
+        $bars = $crawler->filter('[data-commits-chart] [data-day]');
+        self::assertCount(30, $bars);
+        self::assertSame($today->format('Y-m-d'), $bars->last()->attr('data-day'));
+        self::assertSame('2', $bars->last()->attr('data-count'));
+
+        self::assertSame('2', $crawler->filter('[data-branch-kind-summary] [data-kind="feature"]')->attr('data-count'));
+        self::assertSame('1', $crawler->filter('[data-branch-kind-summary] [data-kind="main"]')->attr('data-count'));
+        self::assertCount(0, $crawler->filter('[data-branch-kind-summary] [data-kind="hotfix"]'));
+    }
+
+    #[Test]
+    public function eachProjectShowsItsSyncStatusAndLinksToItsDetail(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Admin);
+        $this->logIn('ana@example.com');
+        $synced = $this->registerProject($acme, 'billing-api');
+        $failed = $this->registerProject($acme, 'worker');
+        $never = $this->registerProject($acme, 'app-movil');
+        $this->seed(RepositorySnapshot::synced($acme, $synced, [], [], [], new \DateTimeImmutable()));
+        $this->seed(RepositorySnapshot::failed($acme, $failed, 'Se agotó el límite de peticiones de GitHub.', new \DateTimeImmutable()));
+
+        $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
+
+        $statusOf = static fn (ProjectId $id): ?string => $crawler->filter(\sprintf('[data-project="%s"]', $id->value))->attr('data-project-status');
+        self::assertSame('synced', $statusOf($synced));
+        self::assertSame('failed', $statusOf($failed));
+        self::assertSame('none', $statusOf($never));
+        self::assertSame(
+            '/app/organizations/'.$acme->value.'/projects/'.$synced->value,
+            $crawler->filter(\sprintf('[data-project="%s"] a', $synced->value))->attr('href'),
+        );
+    }
+
+    #[Test]
+    public function onlyWhoCanRegisterProjectsSeesTheRegisterButton(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $luis = $this->registerUser('luis@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Developer);
+        $this->addMember($acme, $luis, Role::Viewer);
+
+        $this->logIn('ana@example.com');
+        $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
+        self::assertCount(1, $crawler->filter('a[data-link="register-project"]'));
+
+        $this->client->request('GET', '/logout');
+        $this->logIn('luis@example.com');
+        $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
+        self::assertCount(0, $crawler->filter('a[data-link="register-project"]'));
+    }
+
+    #[Test]
+    public function aRepositoryOfAnotherOrganizationDoesNotLeakIntoTheDashboard(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $globex = $this->createOrganization('globex');
+        $this->addMember($acme, $ana, Role::Admin);
+        $this->logIn('ana@example.com');
+        $this->seed(RepositorySnapshot::synced(
+            $globex,
+            ProjectId::generate(),
+            [new Branch('main', BranchKind::Main, 'a1')],
+            [],
+            [new CommitSummary('a1', 'Eva', 'Secreto', new \DateTimeImmutable())],
+            new \DateTimeImmutable(),
+        ));
+
+        $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
+
+        self::assertCount(1, $crawler->filter('[data-stage="code"] [data-empty-code]'));
     }
 
     #[Test]
@@ -116,7 +255,8 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
 
         $activity = $crawler->filter('[data-activity]');
         self::assertCount(1, $activity);
-        self::assertStringContainsString('repository.synced', $activity->text());
+        self::assertStringContainsString('Repositorio sincronizado', $activity->text());
+        self::assertSame('repository.synced', $activity->attr('data-event-type'));
         self::assertStringContainsString('billing-api', $activity->text());
     }
 
@@ -175,6 +315,24 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
 
     private function recordEvent(ProjectEvent $event): void
     {
+        (new MongoProjectEventLog($this->documentManager()))->record($event);
+    }
+
+    private function seed(RepositorySnapshot $snapshot): void
+    {
+        (new MongoRepositorySnapshots($this->documentManager()))->save($snapshot);
+    }
+
+    private function registerProject(OrganizationId $organizationId, string $name): ProjectId
+    {
+        $this->apiRequest('POST', '/organizations/'.$organizationId->value.'/projects', ['name' => $name, 'repositoryUrl' => 'https://github.com/acme/'.$name.'.git']);
+        self::assertResponseStatusCodeSame(201);
+
+        return ProjectId::fromString((string) $this->jsonResponse()['id']);
+    }
+
+    private function documentManager(): DocumentManager
+    {
         $odm = self::getContainer()->get('doctrine_mongodb');
         if (!$odm instanceof ManagerRegistry) {
             throw new \LogicException('El registro de Doctrine ODM no está disponible en el contenedor de pruebas.');
@@ -185,6 +343,6 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
             throw new \LogicException('No se pudo obtener el DocumentManager por defecto.');
         }
 
-        (new MongoProjectEventLog($documentManager))->record($event);
+        return $documentManager;
     }
 }

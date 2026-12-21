@@ -18,4 +18,11 @@ interface RepositorySnapshots
     public function save(RepositorySnapshot $snapshot): void;
 
     public function ofProject(OrganizationId $organizationId, ProjectId $projectId): ?RepositorySnapshot;
+
+    /**
+     * Todas las fotos de los proyectos de la organización, sin un orden concreto.
+     *
+     * @return list<RepositorySnapshot>
+     */
+    public function ofOrganization(OrganizationId $organizationId): array;
 }

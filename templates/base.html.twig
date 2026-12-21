@@ -6,11 +6,12 @@
     <title>{% block title %}DevMind AI{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
     <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
     {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
 <body class="flex min-h-screen flex-col">
+{% block page %}
 <header class="flex flex-wrap items-center gap-5 border-b border-line bg-panel px-7 py-3.5">
     <div class="font-mono text-[15px] font-medium">devmind<span class="text-accent">.ai</span></div>
     {% block nav %}{% endblock %}
@@ -24,5 +25,6 @@
 <main class="flex-1 p-7">
     {% block body %}{% endblock %}
 </main>
+{% endblock %}
 </body>
 </html>

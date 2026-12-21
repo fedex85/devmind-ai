@@ -1,14 +1,13 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout/organization.html.twig' %}
+
+{% set organization = organizationId %}
+{% set current = 'projects' %}
 
 {% block title %}Proyectos · DevMind AI{% endblock %}
 
-{% block nav %}
-    <a href="{{ path('web_organization_dashboard', {organizationId: organizationId.value}) }}" class="text-[13px] text-ink-soft hover:text-ink">← Dashboard</a>
-{% endblock %}
-
-{% block body %}
+{% block content %}
     <div class="mx-auto flex max-w-5xl flex-col gap-8">
-        <h1 class="text-2xl font-semibold">Proyectos</h1>
+        <h1 class="font-display text-3xl font-semibold tracking-tight">Proyectos</h1>
 
         <div class="flex flex-wrap items-start gap-6">
             <section aria-label="Proyectos" class="min-w-0 flex-[3_1_420px]">

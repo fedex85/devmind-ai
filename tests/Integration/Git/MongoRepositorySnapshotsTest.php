@@ -172,6 +172,41 @@ final class MongoRepositorySnapshotsTest extends IntegrationTestCase
         );
     }
 
+    #[Test]
+    public function ofOrganizationReturnsEveryProjectSnapshotOfThatOrganizationOnly(): void
+    {
+        $snapshots = new MongoRepositorySnapshots($this->documentManager);
+        $acme = OrganizationId::generate();
+        $globex = OrganizationId::generate();
+        $web = ProjectId::generate();
+        $api = ProjectId::generate();
+
+        $snapshots->save($this->synced($acme, $web));
+        $snapshots->save(RepositorySnapshot::pending($acme, $api));
+        $snapshots->save($this->synced($globex, ProjectId::generate()));
+        $this->documentManager->clear();
+
+        $found = $snapshots->ofOrganization($acme);
+
+        self::assertCount(2, $found);
+        $projectIds = array_map(static fn (RepositorySnapshot $snapshot): string => $snapshot->projectId->value, $found);
+        sort($projectIds);
+        $expected = [$web->value, $api->value];
+        sort($expected);
+        self::assertSame($expected, $projectIds);
+        foreach ($found as $snapshot) {
+            self::assertTrue($snapshot->organizationId->equals($acme));
+        }
+    }
+
+    #[Test]
+    public function ofOrganizationWithoutSnapshotsReturnsAnEmptyList(): void
+    {
+        $snapshots = new MongoRepositorySnapshots($this->documentManager);
+
+        self::assertSame([], $snapshots->ofOrganization(OrganizationId::generate()));
+    }
+
     private function synced(OrganizationId $organizationId, ProjectId $projectId): RepositorySnapshot
     {
         return RepositorySnapshot::synced(

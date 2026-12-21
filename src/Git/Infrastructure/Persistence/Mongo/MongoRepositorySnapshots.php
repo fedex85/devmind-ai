@@ -62,6 +62,15 @@ final readonly class MongoRepositorySnapshots implements RepositorySnapshots
         return null === $document ? null : $this->toSnapshot($document);
     }
 
+    public function ofOrganization(OrganizationId $organizationId): array
+    {
+        $documents = $this->documentManager->getRepository(RepositorySnapshotDocument::class)->findBy([
+            'organizationId' => $organizationId->value,
+        ]);
+
+        return array_map($this->toSnapshot(...), $documents);
+    }
+
     private function findDocument(OrganizationId $organizationId, ProjectId $projectId): ?RepositorySnapshotDocument
     {
         return $this->documentManager->getRepository(RepositorySnapshotDocument::class)->findOneBy([

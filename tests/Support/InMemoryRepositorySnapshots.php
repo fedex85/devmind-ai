@@ -24,6 +24,14 @@ final class InMemoryRepositorySnapshots implements RepositorySnapshots
         return $this->snapshots[$this->key($organizationId, $projectId)] ?? null;
     }
 
+    public function ofOrganization(OrganizationId $organizationId): array
+    {
+        return array_values(array_filter(
+            $this->snapshots,
+            static fn (RepositorySnapshot $snapshot): bool => $snapshot->organizationId->equals($organizationId),
+        ));
+    }
+
     private function key(OrganizationId $organizationId, ProjectId $projectId): string
     {
         return $organizationId->value.'|'.$projectId->value;
