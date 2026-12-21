@@ -1,12 +1,11 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout/organization.html.twig' %}
+
+{% set organization = organizationId %}
+{% set current = 'projects' %}
 
 {% block title %}{{ overview.project.name }} · DevMind AI{% endblock %}
 
-{% block nav %}
-    <a href="{{ path('web_projects_index', {organizationId: organizationId.value}) }}" class="text-[13px] text-ink-soft hover:text-ink">← Proyectos</a>
-{% endblock %}
-
-{% block body %}
+{% block content %}
     {% set project = overview.project %}
     {% set snapshot = overview.snapshot %}
     {% set status = snapshot ? snapshot.status.value : 'none' %}
@@ -15,7 +14,7 @@
     {% set statusStyles = {
         none: 'border-line-strong text-ink-soft',
         pending: 'border-line-strong text-ink-soft',
-        synced: 'border-accent-line text-accent',
+        synced: 'border-transparent bg-ok-bg text-ok',
         failed: 'border-danger-line bg-danger-bg text-danger',
     } %}
     {% set kinds = [
@@ -29,7 +28,8 @@
 
     <div class="mx-auto flex max-w-5xl flex-col gap-8">
         <div>
-            <h1 class="text-2xl font-semibold">{{ project.name }}</h1>
+            <a href="{{ path('web_projects_index', {organizationId: organizationId.value}) }}" class="text-[13px] text-ink-soft hover:text-ink">← Proyectos</a>
+            <h1 class="font-display text-3xl font-semibold tracking-tight">{{ project.name }}</h1>
             <p class="mt-1 break-all font-mono text-xs text-ink-muted">{{ project.repositoryUrl }}</p>
         </div>
 

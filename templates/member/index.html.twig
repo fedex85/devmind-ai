@@ -1,14 +1,13 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout/organization.html.twig' %}
+
+{% set organization = organizationId %}
+{% set current = 'members' %}
 
 {% block title %}Miembros · DevMind AI{% endblock %}
 
-{% block nav %}
-    <a href="{{ path('web_organization_dashboard', {organizationId: organizationId.value}) }}" class="text-[13px] text-ink-soft hover:text-ink">← Dashboard</a>
-{% endblock %}
-
-{% block body %}
+{% block content %}
     <div class="mx-auto flex max-w-5xl flex-col gap-8">
-        <h1 class="text-2xl font-semibold">Miembros</h1>
+        <h1 class="font-display text-3xl font-semibold tracking-tight">Miembros</h1>
 
         {% if error %}
             <p role="alert" data-form-error class="rounded-md border border-danger-line bg-danger-bg px-4 py-3 text-sm text-danger">{{ error }}</p>

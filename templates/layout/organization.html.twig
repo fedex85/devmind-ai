@@ -1,7 +1,7 @@
 {#
   Estructura de las páginas de una organización: barra lateral con las secciones y las etapas del ciclo
-  de desarrollo, y el contenido a la derecha. Variables: organization (OrganizationId), actorRole (Role),
-  current ('dashboard' | 'projects' | 'members').
+  de desarrollo, y el contenido a la derecha. Variables: organization (OrganizationId), current ('dashboard' | 'projects' | 'members')
+  y, si la página lo tiene, actorRole (Role).
 #}
 {% extends 'base.html.twig' %}
 
@@ -31,7 +31,7 @@
 
             <p class="mx-3 mb-1.5 mt-5 text-xs text-ink-muted">Ciclo de desarrollo</p>
             {% for stage in stages %}
-                <div class="flex items-center gap-2.5 px-3 py-2 text-sm {{ stage.phase ? 'text-ink-soft' : 'text-ink' }}">
+                <div data-sidebar-stage="{{ stage.key }}" class="flex items-center gap-2.5 px-3 py-2 text-sm {{ stage.phase ? 'text-ink-soft' : 'text-ink' }}">
                     <span class="size-2.5 rounded-full border-2" style="border-color: {{ stage.color }};{% if not stage.phase %} background: {{ stage.color }};{% endif %}"></span>
                     <span>{{ stage.name }}</span>
                     <span class="ml-auto text-xs text-ink-muted">{{ stage.phase ? 'Fase ' ~ stage.phase : 'activa' }}</span>
@@ -42,7 +42,7 @@
                 <div class="mt-auto flex items-center gap-2.5 border-t border-line px-3 pt-4">
                     <span class="flex min-w-0 flex-col text-[13px]">
                         <span class="truncate text-ink">{{ app.user.userIdentifier }}</span>
-                        <span data-role class="text-ink-muted">{{ actorRole.value }}</span>
+                        {% if actorRole is defined and actorRole %}<span data-role class="text-ink-muted">{{ actorRole.value }}</span>{% endif %}
                     </span>
                     <a href="{{ path('app_logout') }}" class="ml-auto text-[13px] text-accent hover:underline">Salir</a>
                 </div>
