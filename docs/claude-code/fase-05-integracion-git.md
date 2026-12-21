@@ -14,7 +14,9 @@ Que cada proyecto pueda sincronizar desde GitHub sus ramas, tags y últimos comm
 - **Pausas y confirmaciones:** la fase se detuvo tras la Tarea 2 y se retomó después; cada tarea se avanzó solo cuando la anterior estaba validada.
 - **Lectura del repositorio:** para las Tareas 3 a 8 Claude Code leyó el repositorio real (convenciones de los mapeos de MongoDB, de los controladores y de las pruebas funcionales) en lugar de suponerlas, y escribió los ficheros directamente en la rama de trabajo.
 - **Errores detectados al validar:** una prueba de integración pedía el servicio `message_bus`, que ya no existe en Symfony 7.4 (se usa `messenger.bus.default`), y PHPStan señaló un tipo de cadena no vacía y una lista mal tipada en una prueba funcional. Se corrigieron con la salida real de `composer qa`.
-- **Límite:** Claude Code no pudo ejecutar PHPUnit, PHPStan ni `composer` en su entorno (sin PHP 8.4); la validación real es en Docker, con la salida pegada de vuelta. Al validar la Tarea 6 la suite tenía 365 pruebas y 939 aserciones en verde.
+- **Límite:** Claude Code no pudo ejecutar PHPUnit, PHPStan ni `composer` en su entorno (sin PHP 8.4); la validación real es en Docker, con la salida pegada de vuelta. Al cerrar la fase la suite tenía 366 pruebas y 940 aserciones en verde.
+
+- **Comprobación real:** con el servicio `worker` levantado (`Consuming messages from transport "async"`), una sincronización pedida desde la web llegó a MongoDB y la página de detalle mostró ramas, tags y commits. Para poder entrar se añadió después el comando `app:user:create`, porque hasta entonces los usuarios solo se creaban dentro de las pruebas. `composer audit` señaló cuatro avisos de `twig/twig` (corregidos en la 3.32.1), que se tratan en un PR aparte.
 
 > La **API de Claude** (funcionalidad inteligente dentro de la aplicación) no interviene aquí: esta fase solo recoge los metadatos del repositorio que usará la Fase 6.
 
