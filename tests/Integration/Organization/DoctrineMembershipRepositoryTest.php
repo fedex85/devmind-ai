@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Organization;
 
 use App\Identity\Domain\UserId;
+use App\Organization\Domain\AlreadyMember;
 use App\Organization\Domain\Membership;
 use App\Organization\Domain\MembershipId;
 use App\Organization\Domain\OrganizationId;
@@ -15,6 +16,19 @@ use PHPUnit\Framework\Attributes\Test;
 
 final class DoctrineMembershipRepositoryTest extends IntegrationTestCase
 {
+    #[Test]
+    public function aDuplicatedMembershipThatSlipsPastTheCheckIsReportedAsAlreadyMember(): void
+    {
+        $repository = new DoctrineMembershipRepository($this->entityManager);
+        $organizationId = OrganizationId::generate();
+        $userId = UserId::generate();
+        $repository->save($this->membership($organizationId, $userId, Role::Developer));
+
+        $this->expectException(AlreadyMember::class);
+
+        $repository->save($this->membership($organizationId, $userId, Role::Admin));
+    }
+
     #[Test]
     public function persistsAndReadsBackAMembershipWithItsRole(): void
     {
