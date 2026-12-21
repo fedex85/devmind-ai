@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Organization;
 
 use App\Organization\Domain\Organization;
+use App\Organization\Domain\OrganizationAlreadyExists;
 use App\Organization\Domain\OrganizationId;
 use App\Organization\Infrastructure\Persistence\Doctrine\DoctrineOrganizationRepository;
 use App\Tests\Support\IntegrationTestCase;
@@ -12,6 +13,18 @@ use PHPUnit\Framework\Attributes\Test;
 
 final class DoctrineOrganizationRepositoryTest extends IntegrationTestCase
 {
+    #[Test]
+    public function aDuplicatedSlugThatSlipsPastTheCheckIsReportedAsAlreadyExisting(): void
+    {
+        $repository = new DoctrineOrganizationRepository($this->entityManager);
+        $repository->save(Organization::create(OrganizationId::generate(), 'Acme', 'acme', new \DateTimeImmutable()));
+
+        $this->expectException(OrganizationAlreadyExists::class);
+        $this->expectExceptionMessage('acme');
+
+        $repository->save(Organization::create(OrganizationId::generate(), 'Otra Acme', 'acme', new \DateTimeImmutable()));
+    }
+
     #[Test]
     public function persistsAndReadsBackAnOrganization(): void
     {

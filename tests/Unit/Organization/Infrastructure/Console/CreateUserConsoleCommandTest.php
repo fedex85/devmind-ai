@@ -13,6 +13,7 @@ use App\Tests\Support\FixedClock;
 use App\Tests\Support\InMemoryMembershipRepository;
 use App\Tests\Support\InMemoryOrganizationRepository;
 use App\Tests\Support\InMemoryUserRepository;
+use App\Tests\Support\RecordingTransactionManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -24,6 +25,7 @@ final class CreateUserConsoleCommandTest extends TestCase
     private InMemoryUserRepository $users;
     private InMemoryOrganizationRepository $organizations;
     private InMemoryMembershipRepository $memberships;
+    private RecordingTransactionManager $transactions;
     private CommandTester $tester;
 
     protected function setUp(): void
@@ -32,11 +34,13 @@ final class CreateUserConsoleCommandTest extends TestCase
         $this->organizations = new InMemoryOrganizationRepository();
         $this->memberships = new InMemoryMembershipRepository();
         $clock = new FixedClock();
+        $this->transactions = new RecordingTransactionManager();
 
         $command = new CreateUserConsoleCommand(
             new RegisterUserHandler($this->users, new FakePasswordHasher(), $clock),
-            new CreateOrganizationHandler($this->organizations, $this->users, $this->memberships, $clock),
+            new CreateOrganizationHandler($this->organizations, $this->users, $this->memberships, $clock, $this->transactions),
             $this->organizations,
+            $this->transactions,
         );
         $this->tester = new CommandTester($command);
     }
@@ -74,6 +78,9 @@ final class CreateUserConsoleCommandTest extends TestCase
         self::assertSame(0, $status);
         $organization = $this->organizations->ofSlug('mi-organizacion') ?? self::fail('La organización no se creó.');
         self::assertSame('Mi organización', $organization->name());
+
+        // Una transacción para el usuario y la organización, y otra anidada dentro para la organización.
+        self::assertSame(2, $this->transactions->transactions);
 
         $user = $this->users->ofEmail('ana@example.com') ?? self::fail('El usuario no se creó.');
         $memberships = $this->memberships->forUser($user->id());

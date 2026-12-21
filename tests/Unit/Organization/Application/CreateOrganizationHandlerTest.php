@@ -12,23 +12,52 @@ use App\Organization\Domain\OrganizationAlreadyExists;
 use App\Organization\Domain\Role;
 use App\Tests\Support\AccessFixture;
 use App\Tests\Support\FixedClock;
+use App\Tests\Support\RecordingTransactionManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class CreateOrganizationHandlerTest extends TestCase
 {
     private AccessFixture $fixture;
+    private RecordingTransactionManager $transactions;
     private CreateOrganizationHandler $handler;
 
     protected function setUp(): void
     {
         $this->fixture = new AccessFixture();
+        $this->transactions = new RecordingTransactionManager();
         $this->handler = new CreateOrganizationHandler(
             $this->fixture->organizations,
             $this->fixture->users,
             $this->fixture->memberships,
             new FixedClock(),
+            $this->transactions,
         );
+    }
+
+    #[Test]
+    public function theOrganizationAndItsFirstAdministratorAreSavedInOneTransaction(): void
+    {
+        $owner = $this->fixture->user();
+
+        ($this->handler)(new CreateOrganizationCommand($owner->value, 'Acme Corp', 'acme-corp'));
+
+        self::assertSame(1, $this->transactions->transactions);
+    }
+
+    #[Test]
+    public function nothingIsOpenedWhenTheSlugIsAlreadyTaken(): void
+    {
+        $owner = $this->fixture->user();
+        ($this->handler)(new CreateOrganizationCommand($owner->value, 'Acme Corp', 'acme-corp'));
+
+        try {
+            ($this->handler)(new CreateOrganizationCommand($owner->value, 'Otra', 'acme-corp'));
+            self::fail('Se esperaba OrganizationAlreadyExists.');
+        } catch (OrganizationAlreadyExists) {
+        }
+
+        self::assertSame(1, $this->transactions->transactions);
     }
 
     #[Test]
