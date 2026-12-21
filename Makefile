@@ -9,7 +9,7 @@ help: ## Muestra esta ayuda
 build: ## Construye las imágenes
 	docker compose build
 
-up: ## Levanta el entorno (php, nginx, postgres, mongo, redis, rabbitmq)
+up: ## Levanta el entorno (php, nginx, postgres, mongo, redis, rabbitmq y worker)
 	docker compose up -d --wait
 
 down: ## Detiene el entorno

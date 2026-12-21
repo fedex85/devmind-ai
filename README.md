@@ -9,7 +9,7 @@ Plataforma para equipos de desarrollo que **audita código, gestiona errores, ge
 | TestForge AI | Generación de pruebas PHPUnit y detección de escenarios sin cubrir |
 | SprintIQ | Análisis del SDLC: cuellos de botella, informes de sprint y deuda técnica |
 
-> **Estado:** Fase 4 de 10 (dashboard con Twig). Ver [hoja de ruta](#hoja-de-ruta).
+> **Estado:** Fase 5 de 10 (integración con repositorios Git). Ver [hoja de ruta](#hoja-de-ruta).
 
 ## Claude Code vs. API de Claude
 
@@ -42,6 +42,13 @@ make install    # composer install
 curl http://localhost:8080/health
 ```
 
+La sincronización de repositorios es asíncrona: el servicio `worker` consume la cola de RabbitMQ y se levanta con el resto del entorno. Para arrancarlo o comprobarlo por separado:
+
+```bash
+docker compose up -d worker
+docker compose logs worker --tail 30
+```
+
 Respuesta esperada:
 
 ```json
@@ -71,7 +78,7 @@ Git Flow: `main` (producción), `develop` (integración) y `feature/*`, `release
 | 2 | Arquitectura y bases de datos | 4 | Hecha |
 | 3 | Autenticación, usuarios y permisos | 4 | Hecha |
 | 4 | Dashboard con Twig | 4 | Hecha |
-| 5 | Integración con repositorios Git | 5 | Pendiente |
+| 5 | Integración con repositorios Git | 5 | Hecha |
 | 6 | Integración de inteligencia artificial | 7 | Pendiente |
 | 7 | Gestión de errores y logs | 5 | Pendiente |
 | 8 | Generación de pruebas automatizadas | 6 | Pendiente |

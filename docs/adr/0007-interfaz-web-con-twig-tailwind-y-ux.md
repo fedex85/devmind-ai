@@ -17,7 +17,7 @@ Con la API JSON (ADR 0006) y la sesión (ADR 0005) hace falta una interfaz web p
 6. **CSRF manual por acción** (`CsrfGuard`, campo `_csrf_token`, un identificador de token por formulario: `organization_create`, `project_register`, `member_add`, `member_role`, `member_remove`). No se usa `symfony/form`: los formularios son pocos y simples, y el guard es una sola comprobación fácil de auditar.
 7. **Errores de formulario: 422 con la página repintada; éxito: 303.** Turbo solo pinta la respuesta de un formulario si es un error o una redirección.
 8. **403 uniforme.** `AccessDenied` y `AccessDeniedHttpException` producen la misma página; una organización ajena y una inexistente devuelven cuerpos idénticos (hay pruebas que lo comparan). Un UUID mal formado es un 404.
-9. **Estados vacíos honestos.** Calidad, cobertura y seguridad se muestran como tarjetas vacías que indican «Disponible con la Fase 5», sin cifras inventadas.
+9. **Estados vacíos honestos.** Calidad, cobertura y seguridad se muestran como tarjetas vacías que indican la fase que las llenará (calidad, Fase 6; cobertura, Fase 8; seguridad, Fase 9), sin cifras inventadas.
 10. **Lecturas del dashboard en el módulo Project.** `GetOrganizationDashboardHandler` necesita proyectos y su histórico; Project ya depende de Organization (autorización), y al revés habría una dependencia circular entre módulos.
 
 ## Alternativas descartadas
