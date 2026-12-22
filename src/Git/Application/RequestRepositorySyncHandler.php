@@ -7,6 +7,7 @@ namespace App\Git\Application;
 use App\Git\Domain\RepositoryRef;
 use App\Git\Domain\RepositorySnapshot;
 use App\Git\Domain\RepositorySnapshots;
+use App\Git\Domain\RepositorySyncNotQueued;
 use App\Git\Domain\RepositorySyncQueue;
 use App\Git\Domain\UnsupportedRepository;
 use App\Identity\Domain\UserId;
@@ -16,12 +17,14 @@ use App\Organization\Domain\Permission;
 use App\Project\Domain\ProjectId;
 use App\Project\Domain\ProjectNotFound;
 use App\Project\Domain\ProjectRepository;
+use App\Shared\Domain\Clock;
 
 /**
  * Caso de uso (command): pide la sincronización de un repositorio. Requiere el permiso SyncRepositories.
  *
  * Solo autoriza, valida y encola: la lectura de GitHub la hace después un worker (SyncRepositoryHandler).
  * La foto `pending` se guarda ANTES de encolar para que el worker nunca pueda ser pisado por ella.
+ * Si la cola no responde, la foto pasa a `failed`: nadie va a procesar ese `pending`.
  */
 final readonly class RequestRepositorySyncHandler
 {
@@ -30,6 +33,7 @@ final readonly class RequestRepositorySyncHandler
         private ProjectRepository $projects,
         private RepositorySnapshots $snapshots,
         private RepositorySyncQueue $queue,
+        private Clock $clock,
     ) {
     }
 
@@ -53,6 +57,13 @@ final readonly class RequestRepositorySyncHandler
 
         $previous = $this->snapshots->ofProject($organizationId, $projectId);
         $this->snapshots->save(RepositorySnapshot::pending($organizationId, $projectId)->withPreviousData($previous));
-        $this->queue->enqueue($organizationId, $projectId, $actorId);
+
+        try {
+            $this->queue->enqueue($organizationId, $projectId, $actorId);
+        } catch (RepositorySyncNotQueued $failure) {
+            $this->snapshots->save(
+                RepositorySnapshot::failed($organizationId, $projectId, $failure->getMessage(), $this->clock->now())->withPreviousData($previous),
+            );
+        }
     }
 }
