@@ -89,7 +89,9 @@ final class ProjectDetailTest extends WebIntegrationTestCase
         self::assertStringNotContainsString('a1b2c3d4e5f6a7b8', $commit->text());
         self::assertStringContainsString('Ana', $commit->text());
         self::assertStringContainsString('Añade el login', $commit->text());
-        self::assertStringContainsString('2026-12-17', $commit->text());
+        // Las fechas se guardan en UTC y se muestran en la hora de Madrid (UTC+1 en diciembre).
+        self::assertStringContainsString('2026-12-17 11:30', $commit->text());
+        self::assertStringContainsString('2026-12-18 13:00', $crawler->filter('section[aria-label="Sincronización"] time')->text());
     }
 
     #[Test]
@@ -320,6 +322,9 @@ final class ProjectDetailTest extends WebIntegrationTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-sync-status="failed"]'));
         self::assertStringContainsString('GitHub no está disponible ahora mismo.', $crawler->filter('[data-sync-error]')->text());
+        // Mismo color de aviso que en el dashboard.
+        self::assertStringContainsString('text-warn', (string) $crawler->filter('[data-sync-status="failed"]')->attr('class'));
+        self::assertStringContainsString('text-warn', (string) $crawler->filter('[data-sync-alert]')->attr('class'));
         $html = (string) $this->client->getResponse()->getContent();
         foreach (['Exception', 'api.github.com', 'Stack trace', '.php'] as $internal) {
             self::assertStringNotContainsString($internal, $html, $internal);
