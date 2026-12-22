@@ -15,7 +15,7 @@
         none: 'border-line-strong text-ink-soft',
         pending: 'border-line-strong text-ink-soft',
         synced: 'border-transparent bg-ok-bg text-ok',
-        failed: 'border-danger-line bg-danger-bg text-danger',
+        failed: 'border-transparent bg-warn-bg text-warn',
     } %}
     {% set kinds = [
         {value: 'main', label: 'Principal'},
@@ -52,7 +52,7 @@
         {% endif %}
 
         {% if status == 'failed' %}
-            <div role="alert" class="rounded-md border border-danger-line bg-danger-bg px-4 py-3 text-sm text-danger">
+            <div role="alert" data-sync-alert class="rounded-md border border-accent-line bg-warn-bg px-4 py-3 text-sm text-warn">
                 <p data-sync-error>{{ snapshot.error }}</p>
                 {% if hasData %}
                     <p data-stale-note class="mt-1 text-xs">Se muestran los últimos datos obtenidos correctamente.</p>

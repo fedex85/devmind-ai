@@ -1,5 +1,8 @@
 twig:
     file_name_pattern: '*.twig'
+    # Las fechas se guardan en UTC; las plantillas las muestran en la hora de Madrid.
+    date:
+        timezone: 'Europe/Madrid'
 
 when@test:
     twig:
