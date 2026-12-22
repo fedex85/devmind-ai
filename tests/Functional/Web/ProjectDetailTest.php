@@ -150,6 +150,23 @@ final class ProjectDetailTest extends WebIntegrationTestCase
 
         $crawler = $this->client->request('GET', $this->detailUrl($acme, $projectId));
         self::assertCount(1, $crawler->filter('[data-sync-status="pending"]'));
+        self::assertCount(1, $crawler->filter('form button[disabled]'));
+    }
+
+    #[Test]
+    public function aStuckSyncCanBeLaunchedAgain(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Admin);
+        $this->logIn('ana@example.com');
+        $projectId = $this->registerProject($acme, 'billing-api');
+        $this->seed(RepositorySnapshot::pending($acme, $projectId, new \DateTimeImmutable('-1 hour')));
+
+        $crawler = $this->client->request('GET', $this->detailUrl($acme, $projectId));
+
+        self::assertCount(1, $crawler->filter('[data-pending-stale]'));
+        self::assertCount(0, $crawler->filter('form button[disabled]'));
     }
 
     #[Test]

@@ -192,6 +192,33 @@ final class RequestRepositorySyncHandlerTest extends TestCase
         self::assertCount(1, $snapshot->branches);
     }
 
+    #[Test]
+    public function aSecondRequestWhileOneIsInProgressQueuesNothing(): void
+    {
+        $organizationId = $this->fixture->organization();
+        $admin = $this->fixture->member($organizationId, Role::Admin);
+        $project = $this->project($organizationId);
+        $command = new RequestRepositorySyncCommand($admin->value, $organizationId->value, $project->id()->value);
+
+        ($this->handler)($command);
+        ($this->handler)($command);
+
+        self::assertCount(1, $this->queue->all());
+    }
+
+    #[Test]
+    public function aRequestThatGotStuckCanBeLaunchedAgain(): void
+    {
+        $organizationId = $this->fixture->organization();
+        $admin = $this->fixture->member($organizationId, Role::Admin);
+        $project = $this->project($organizationId);
+        $this->snapshots->save(RepositorySnapshot::pending($organizationId, $project->id(), new \DateTimeImmutable('2026-12-18T09:54:00+00:00')));
+
+        ($this->handler)(new RequestRepositorySyncCommand($admin->value, $organizationId->value, $project->id()->value));
+
+        self::assertCount(1, $this->queue->all());
+    }
+
     private function project(OrganizationId $organizationId, string $url = 'https://github.com/acme/payments'): Project
     {
         $project = Project::register(ProjectId::generate(), $organizationId, 'API de pagos', $url, new \DateTimeImmutable('2026-12-01T09:00:00+00:00'));
