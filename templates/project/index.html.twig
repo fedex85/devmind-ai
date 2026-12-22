@@ -47,9 +47,9 @@
                         <div class="flex flex-col gap-1.5">
                             <label for="repositoryUrl" class="text-sm text-ink-soft">URL del repositorio</label>
                             <input type="url" id="repositoryUrl" name="repositoryUrl" value="{{ repositoryUrl }}" required maxlength="255"
-                                   pattern="https://.*" aria-describedby="repository-help"
+                                   pattern="https://.*" placeholder="https://github.com/propietario/repositorio" aria-describedby="repository-help"
                                    class="rounded-md border border-line-strong bg-ground px-3 py-2.5 font-mono text-sm text-ink focus:outline-2 focus:outline-accent">
-                            <p id="repository-help" class="text-xs text-ink-muted">Solo https y sin credenciales en la URL.</p>
+                            <p id="repository-help" class="text-xs text-ink-muted">Solo repositorios de GitHub, por https y sin credenciales en la URL.</p>
                         </div>
 
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('project_register') }}">
