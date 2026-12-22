@@ -24,6 +24,7 @@ use App\Shared\Domain\Clock;
  *
  * Solo autoriza, valida y encola: la lectura de GitHub la hace después un worker (SyncRepositoryHandler).
  * La foto `pending` se guarda ANTES de encolar para que el worker nunca pueda ser pisado por ella.
+ * Mientras haya una sincronización en curso, pedir otra no hace nada (GitHub limita las peticiones).
  * Si la cola no responde, la foto pasa a `failed`: nadie va a procesar ese `pending`.
  */
 final readonly class RequestRepositorySyncHandler
@@ -56,7 +57,12 @@ final readonly class RequestRepositorySyncHandler
         RepositoryRef::fromUrl($project->repositoryUrl());
 
         $previous = $this->snapshots->ofProject($organizationId, $projectId);
-        $this->snapshots->save(RepositorySnapshot::pending($organizationId, $projectId)->withPreviousData($previous));
+        $now = $this->clock->now();
+        if (true === $previous?->isSyncInProgress($now)) {
+            return;
+        }
+
+        $this->snapshots->save(RepositorySnapshot::pending($organizationId, $projectId, $now)->withPreviousData($previous));
 
         try {
             $this->queue->enqueue($organizationId, $projectId, $actorId);

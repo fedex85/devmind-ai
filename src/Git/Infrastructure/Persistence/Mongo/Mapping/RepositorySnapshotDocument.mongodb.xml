@@ -12,5 +12,6 @@
         <field field-name="commits" type="collection"/>
         <field field-name="syncedAt" type="date_immutable" nullable="true"/>
         <field field-name="error" type="string" nullable="true"/>
+        <field field-name="requestedAt" type="date_immutable" nullable="true"/>
     </document>
 </doctrine-mongo-mapping>

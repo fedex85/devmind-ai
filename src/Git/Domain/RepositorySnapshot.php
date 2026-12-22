@@ -13,9 +13,15 @@ use App\Project\Domain\ProjectId;
  * `syncedAt` es la fecha del último intento terminado, correcto o fallido. Una foto `failed` o `pending`
  * puede conservar los datos de la última sincronización correcta con `withPreviousData()`, para que un
  * fallo pasajero no deje vacía la página del proyecto.
+ *
+ * `requestedAt` solo lo lleva una foto `pending`: permite saber si la sincronización sigue en curso o si
+ * se ha quedado atascada (worker caído) y puede volver a pedirse.
  */
 final readonly class RepositorySnapshot
 {
+    /** Pasado este tiempo, una sincronización pendiente se considera atascada. */
+    private const IN_PROGRESS_FOR = '+5 minutes';
+
     /**
      * @param list<Branch>        $branches
      * @param list<Tag>           $tags
@@ -30,12 +36,13 @@ final readonly class RepositorySnapshot
         public array $commits,
         public ?\DateTimeImmutable $syncedAt,
         public ?string $error,
+        public ?\DateTimeImmutable $requestedAt = null,
     ) {
     }
 
-    public static function pending(OrganizationId $organizationId, ProjectId $projectId): self
+    public static function pending(OrganizationId $organizationId, ProjectId $projectId, ?\DateTimeImmutable $requestedAt = null): self
     {
-        return new self($organizationId, $projectId, SyncStatus::Pending, [], [], [], null, null);
+        return new self($organizationId, $projectId, SyncStatus::Pending, [], [], [], null, null, $requestedAt);
     }
 
     /**
@@ -87,6 +94,14 @@ final readonly class RepositorySnapshot
             $previous->commits,
             $this->syncedAt ?? $previous->syncedAt,
             $this->error,
+            $this->requestedAt,
         );
+    }
+
+    public function isSyncInProgress(\DateTimeImmutable $now): bool
+    {
+        return SyncStatus::Pending === $this->status
+            && null !== $this->requestedAt
+            && $now < $this->requestedAt->modify(self::IN_PROGRESS_FOR);
     }
 }
