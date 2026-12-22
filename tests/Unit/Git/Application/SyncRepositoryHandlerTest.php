@@ -25,6 +25,7 @@ use App\Tests\Support\FixedClock;
 use App\Tests\Support\InMemoryProjectEventLog;
 use App\Tests\Support\InMemoryProjectRepository;
 use App\Tests\Support\InMemoryRepositorySnapshots;
+use App\Tests\Support\LegacyProject;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -149,7 +150,8 @@ final class SyncRepositoryHandlerTest extends TestCase
     #[Test]
     public function aProjectWhoseUrlIsNotGitHubEndsAsFailedWithoutCallingTheReader(): void
     {
-        $project = $this->project('https://gitlab.com/acme/payments');
+        $project = LegacyProject::withUrl($this->organizationId, 'https://gitlab.com/acme/payments');
+        $this->projects->save($project);
 
         ($this->handler)($this->command($project));
 
@@ -196,9 +198,9 @@ final class SyncRepositoryHandlerTest extends TestCase
         self::assertSame([], $this->events->all());
     }
 
-    private function project(string $url = 'https://github.com/acme/payments'): Project
+    private function project(): Project
     {
-        $project = Project::register(ProjectId::generate(), $this->organizationId, 'API de pagos', $url, new \DateTimeImmutable('2026-12-01T09:00:00+00:00'));
+        $project = Project::register(ProjectId::generate(), $this->organizationId, 'API de pagos', 'https://github.com/acme/payments', new \DateTimeImmutable('2026-12-01T09:00:00+00:00'));
         $this->projects->save($project);
 
         return $project;

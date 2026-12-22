@@ -16,6 +16,7 @@ use App\Organization\Domain\OrganizationId;
 use App\Organization\Domain\Role;
 use App\Project\Domain\ProjectId;
 use App\Tests\Support\WebIntegrationTestCase;
+use Doctrine\DBAL\Connection;
 use Doctrine\ODM\MongoDB\DocumentManager;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\Test;
@@ -222,7 +223,8 @@ final class ProjectDetailTest extends WebIntegrationTestCase
         $acme = $this->createOrganization('acme');
         $this->addMember($acme, $ana, Role::Admin);
         $this->logIn('ana@example.com');
-        $projectId = $this->registerProject($acme, 'billing-api', self::GITLAB);
+        $projectId = $this->registerProject($acme, 'billing-api');
+        $this->turnIntoLegacy($projectId, self::GITLAB);
         $token = $this->csrfToken($this->detailUrl($acme, $projectId), $this->syncUrl($acme, $projectId));
 
         $crawler = $this->client->request('POST', $this->syncUrl($acme, $projectId), ['_csrf_token' => $token]);
@@ -394,12 +396,20 @@ final class ProjectDetailTest extends WebIntegrationTestCase
         $this->logIn($email);
     }
 
-    private function registerProject(OrganizationId $organizationId, string $name, string $url = self::REPOSITORY): ProjectId
+    private function registerProject(OrganizationId $organizationId, string $name): ProjectId
     {
-        $this->apiRequest('POST', '/organizations/'.$organizationId->value.'/projects', ['name' => $name, 'repositoryUrl' => $url]);
+        $this->apiRequest('POST', '/organizations/'.$organizationId->value.'/projects', ['name' => $name, 'repositoryUrl' => self::REPOSITORY]);
         self::assertResponseStatusCodeSame(201);
 
         return ProjectId::fromString((string) $this->jsonResponse()['id']);
+    }
+
+    /** Simula un proyecto registrado antes de exigir GitHub: ya no se puede crear por la API. */
+    private function turnIntoLegacy(ProjectId $projectId, string $url): void
+    {
+        $connection = self::getContainer()->get('doctrine.dbal.default_connection');
+        self::assertInstanceOf(Connection::class, $connection);
+        $connection->executeStatement('UPDATE projects SET repository_url = ? WHERE id = ?', [$url, $projectId->value]);
     }
 
     /**

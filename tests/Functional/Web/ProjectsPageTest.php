@@ -206,6 +206,22 @@ final class ProjectsPageTest extends WebIntegrationTestCase
     }
 
     #[Test]
+    public function aRepositoryOutsideGitHubCannotBeRegistered(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Admin);
+        $this->logIn('ana@example.com');
+        $token = $this->csrfToken($this->url($acme), $this->url($acme));
+
+        $crawler = $this->client->request('POST', $this->url($acme), ['_csrf_token' => $token, 'name' => 'billing-api', 'repositoryUrl' => 'https://gitlab.com/acme/billing-api']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('GitHub', $crawler->filter('[data-form-error]')->text());
+        self::assertSame([], $this->projectsViaApi($acme));
+    }
+
+    #[Test]
     public function aProjectNameWithMarkupIsEscaped(): void
     {
         $ana = $this->registerUser('ana@example.com');

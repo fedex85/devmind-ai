@@ -23,6 +23,7 @@ use App\Tests\Support\FixedClock;
 use App\Tests\Support\InMemoryProjectRepository;
 use App\Tests\Support\InMemoryRepositorySnapshots;
 use App\Tests\Support\InMemoryRepositorySyncQueue;
+use App\Tests\Support\LegacyProject;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -133,7 +134,8 @@ final class RequestRepositorySyncHandlerTest extends TestCase
     {
         $organizationId = $this->fixture->organization();
         $admin = $this->fixture->member($organizationId, Role::Admin);
-        $project = $this->project($organizationId, 'https://gitlab.com/acme/payments');
+        $project = LegacyProject::withUrl($organizationId, 'https://gitlab.com/acme/payments');
+        $this->projects->save($project);
 
         try {
             ($this->handler)(new RequestRepositorySyncCommand($admin->value, $organizationId->value, $project->id()->value));
@@ -219,9 +221,9 @@ final class RequestRepositorySyncHandlerTest extends TestCase
         self::assertCount(1, $this->queue->all());
     }
 
-    private function project(OrganizationId $organizationId, string $url = 'https://github.com/acme/payments'): Project
+    private function project(OrganizationId $organizationId): Project
     {
-        $project = Project::register(ProjectId::generate(), $organizationId, 'API de pagos', $url, new \DateTimeImmutable('2026-12-01T09:00:00+00:00'));
+        $project = Project::register(ProjectId::generate(), $organizationId, 'API de pagos', 'https://github.com/acme/payments', new \DateTimeImmutable('2026-12-01T09:00:00+00:00'));
         $this->projects->save($project);
 
         return $project;
