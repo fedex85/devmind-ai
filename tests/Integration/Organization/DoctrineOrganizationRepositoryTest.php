@@ -42,6 +42,25 @@ final class DoctrineOrganizationRepositoryTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function findsSeveralOrganizationsAtOnceIndexedById(): void
+    {
+        $repository = new DoctrineOrganizationRepository($this->entityManager);
+        $acme = OrganizationId::generate();
+        $globex = OrganizationId::generate();
+        $repository->save(Organization::create($acme, 'Acme', 'acme', new \DateTimeImmutable()));
+        $repository->save(Organization::create($globex, 'Globex', 'globex', new \DateTimeImmutable()));
+        $repository->save(Organization::create(OrganizationId::generate(), 'Otra', 'otra', new \DateTimeImmutable()));
+        $this->entityManager->clear();
+
+        $found = $repository->ofIds([$acme, $globex, OrganizationId::generate()]);
+
+        self::assertCount(2, $found);
+        self::assertSame('Acme', $found[$acme->value]->name());
+        self::assertSame('Globex', $found[$globex->value]->name());
+        self::assertSame([], $repository->ofIds([]));
+    }
+
+    #[Test]
     public function returnsNullWhenTheOrganizationDoesNotExist(): void
     {
         $repository = new DoctrineOrganizationRepository($this->entityManager);

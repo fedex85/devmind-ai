@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Organization\Application;
 
 use App\Identity\Domain\UserId;
+use App\Organization\Domain\Membership;
 use App\Organization\Domain\MembershipRepository;
+use App\Organization\Domain\OrganizationId;
 use App\Organization\Domain\OrganizationRepository;
 
 /**
@@ -24,9 +26,12 @@ final readonly class ListMyOrganizationsHandler
      */
     public function __invoke(ListMyOrganizationsQuery $query): array
     {
+        $memberships = $this->memberships->forUser(UserId::fromString($query->userId));
+        $organizations = $this->organizations->ofIds(array_map(static fn (Membership $membership): OrganizationId => $membership->organizationId(), $memberships));
+
         $summaries = [];
-        foreach ($this->memberships->forUser(UserId::fromString($query->userId)) as $membership) {
-            $organization = $this->organizations->ofId($membership->organizationId());
+        foreach ($memberships as $membership) {
+            $organization = $organizations[$membership->organizationId()->value] ?? null;
             if (null === $organization) {
                 // Sin claves foráneas entre agregados, una pertenencia huérfana se ignora en vez de romper la lista.
                 continue;

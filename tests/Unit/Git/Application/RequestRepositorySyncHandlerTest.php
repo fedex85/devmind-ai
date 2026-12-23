@@ -9,6 +9,7 @@ use App\Git\Application\RequestRepositorySyncHandler;
 use App\Git\Domain\Branch;
 use App\Git\Domain\BranchKind;
 use App\Git\Domain\RepositorySnapshot;
+use App\Git\Domain\RepositorySyncNotQueued;
 use App\Git\Domain\SyncStatus;
 use App\Git\Domain\UnsupportedRepository;
 use App\Organization\Domain\AccessDenied;
@@ -18,9 +19,11 @@ use App\Project\Domain\Project;
 use App\Project\Domain\ProjectId;
 use App\Project\Domain\ProjectNotFound;
 use App\Tests\Support\AccessFixture;
+use App\Tests\Support\FixedClock;
 use App\Tests\Support\InMemoryProjectRepository;
 use App\Tests\Support\InMemoryRepositorySnapshots;
 use App\Tests\Support\InMemoryRepositorySyncQueue;
+use App\Tests\Support\LegacyProject;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -38,7 +41,7 @@ final class RequestRepositorySyncHandlerTest extends TestCase
         $this->projects = new InMemoryProjectRepository();
         $this->snapshots = new InMemoryRepositorySnapshots();
         $this->queue = new InMemoryRepositorySyncQueue();
-        $this->handler = new RequestRepositorySyncHandler($this->fixture->access(), $this->projects, $this->snapshots, $this->queue);
+        $this->handler = new RequestRepositorySyncHandler($this->fixture->access(), $this->projects, $this->snapshots, $this->queue, new FixedClock());
     }
 
     #[Test]
@@ -131,7 +134,8 @@ final class RequestRepositorySyncHandlerTest extends TestCase
     {
         $organizationId = $this->fixture->organization();
         $admin = $this->fixture->member($organizationId, Role::Admin);
-        $project = $this->project($organizationId, 'https://gitlab.com/acme/payments');
+        $project = LegacyProject::withUrl($organizationId, 'https://gitlab.com/acme/payments');
+        $this->projects->save($project);
 
         try {
             ($this->handler)(new RequestRepositorySyncCommand($admin->value, $organizationId->value, $project->id()->value));
@@ -165,9 +169,61 @@ final class RequestRepositorySyncHandlerTest extends TestCase
         self::assertSame('main', $snapshot->branches[0]->name);
     }
 
-    private function project(OrganizationId $organizationId, string $url = 'https://github.com/acme/payments'): Project
+    #[Test]
+    public function anUnreachableQueueLeavesAFailedSnapshotThatKeepsThePreviousData(): void
     {
-        $project = Project::register(ProjectId::generate(), $organizationId, 'API de pagos', $url, new \DateTimeImmutable('2026-12-01T09:00:00+00:00'));
+        $organizationId = $this->fixture->organization();
+        $admin = $this->fixture->member($organizationId, Role::Admin);
+        $project = $this->project($organizationId);
+        $this->snapshots->save(RepositorySnapshot::synced(
+            $organizationId,
+            $project->id(),
+            [new Branch('main', BranchKind::Main, 'a1')],
+            [],
+            [],
+            new \DateTimeImmutable('2026-12-10T10:00:00+00:00'),
+        ));
+        $this->queue->failure = RepositorySyncNotQueued::create();
+
+        ($this->handler)(new RequestRepositorySyncCommand($admin->value, $organizationId->value, $project->id()->value));
+
+        $snapshot = $this->snapshots->ofProject($organizationId, $project->id()) ?? self::fail('No se guardó la foto.');
+        self::assertSame(SyncStatus::Failed, $snapshot->status);
+        self::assertSame('No se pudo iniciar la sincronización. Inténtalo de nuevo en unos minutos.', $snapshot->error);
+        self::assertEquals(new \DateTimeImmutable('2026-12-18T10:00:00+00:00'), $snapshot->syncedAt);
+        self::assertCount(1, $snapshot->branches);
+    }
+
+    #[Test]
+    public function aSecondRequestWhileOneIsInProgressQueuesNothing(): void
+    {
+        $organizationId = $this->fixture->organization();
+        $admin = $this->fixture->member($organizationId, Role::Admin);
+        $project = $this->project($organizationId);
+        $command = new RequestRepositorySyncCommand($admin->value, $organizationId->value, $project->id()->value);
+
+        ($this->handler)($command);
+        ($this->handler)($command);
+
+        self::assertCount(1, $this->queue->all());
+    }
+
+    #[Test]
+    public function aRequestThatGotStuckCanBeLaunchedAgain(): void
+    {
+        $organizationId = $this->fixture->organization();
+        $admin = $this->fixture->member($organizationId, Role::Admin);
+        $project = $this->project($organizationId);
+        $this->snapshots->save(RepositorySnapshot::pending($organizationId, $project->id(), new \DateTimeImmutable('2026-12-18T09:54:00+00:00')));
+
+        ($this->handler)(new RequestRepositorySyncCommand($admin->value, $organizationId->value, $project->id()->value));
+
+        self::assertCount(1, $this->queue->all());
+    }
+
+    private function project(OrganizationId $organizationId): Project
+    {
+        $project = Project::register(ProjectId::generate(), $organizationId, 'API de pagos', 'https://github.com/acme/payments', new \DateTimeImmutable('2026-12-01T09:00:00+00:00'));
         $this->projects->save($project);
 
         return $project;

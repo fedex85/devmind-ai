@@ -14,6 +14,7 @@ use App\Organization\Domain\Permission;
 use App\Project\Domain\ProjectId;
 use App\Project\Domain\ProjectNotFound;
 use App\Project\Domain\ProjectRepository;
+use App\Shared\Domain\Clock;
 
 /**
  * Caso de uso (query): proyecto y foto de su repositorio. Requiere el permiso ViewProjects.
@@ -25,6 +26,7 @@ final readonly class GetRepositoryOverviewHandler
         private MembershipRepository $memberships,
         private ProjectRepository $projects,
         private RepositorySnapshots $snapshots,
+        private Clock $clock,
     ) {
     }
 
@@ -48,10 +50,13 @@ final readonly class GetRepositoryOverviewHandler
 
         $project = $this->projects->ofId($organizationId, $projectId) ?? throw ProjectNotFound::create();
 
+        $snapshot = $this->snapshots->ofProject($organizationId, $projectId);
+
         return new RepositoryOverview(
             $project,
-            $this->snapshots->ofProject($organizationId, $projectId),
+            $snapshot,
             $membership->role()->can(Permission::SyncRepositories),
+            $snapshot?->isSyncInProgress($this->clock->now()) ?? false,
         );
     }
 }

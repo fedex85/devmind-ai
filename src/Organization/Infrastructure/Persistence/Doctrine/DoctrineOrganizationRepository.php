@@ -36,6 +36,20 @@ final readonly class DoctrineOrganizationRepository implements OrganizationRepos
         return $this->entityManager->getRepository(Organization::class)->findOneBy(['id' => $id]);
     }
 
+    public function ofIds(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $found = [];
+        foreach ($this->entityManager->getRepository(Organization::class)->findBy(['id' => $ids]) as $organization) {
+            $found[$organization->id()->value] = $organization;
+        }
+
+        return $found;
+    }
+
     public function ofSlug(string $slug): ?Organization
     {
         return $this->entityManager->getRepository(Organization::class)->findOneBy(['slug' => $slug]);

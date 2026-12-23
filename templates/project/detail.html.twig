@@ -15,7 +15,7 @@
         none: 'border-line-strong text-ink-soft',
         pending: 'border-line-strong text-ink-soft',
         synced: 'border-transparent bg-ok-bg text-ok',
-        failed: 'border-danger-line bg-danger-bg text-danger',
+        failed: 'border-transparent bg-warn-bg text-warn',
     } %}
     {% set kinds = [
         {value: 'main', label: 'Principal'},
@@ -42,7 +42,7 @@
             {% if is_granted('repositories.sync', organizationId) %}
                 <form method="post" action="{{ path('web_project_sync', {organizationId: organizationId.value, projectId: project.id.value}) }}" class="ml-auto">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('repository_sync') }}">
-                    <button type="submit" class="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ snapshot ? 'Volver a sincronizar' : 'Sincronizar' }}</button>
+                    <button type="submit" {{ overview.syncInProgress ? 'disabled' }} class="disabled:cursor-not-allowed disabled:opacity-50 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ snapshot ? 'Volver a sincronizar' : 'Sincronizar' }}</button>
                 </form>
             {% endif %}
         </section>
@@ -52,14 +52,16 @@
         {% endif %}
 
         {% if status == 'failed' %}
-            <div role="alert" class="rounded-md border border-danger-line bg-danger-bg px-4 py-3 text-sm text-danger">
+            <div role="alert" data-sync-alert class="rounded-md border border-accent-line bg-warn-bg px-4 py-3 text-sm text-warn">
                 <p data-sync-error>{{ snapshot.error }}</p>
                 {% if hasData %}
                     <p data-stale-note class="mt-1 text-xs">Se muestran los últimos datos obtenidos correctamente.</p>
                 {% endif %}
             </div>
-        {% elseif status == 'pending' %}
+        {% elseif overview.syncInProgress %}
             <p data-pending-note class="text-sm text-ink-muted">La sincronización está en curso. Recarga la página en unos segundos.</p>
+        {% elseif status == 'pending' %}
+            <p data-pending-stale class="text-sm text-warn">La sincronización está tardando más de lo normal.{% if is_granted('repositories.sync', organizationId) %} Puedes volver a lanzarla.{% endif %}</p>
         {% endif %}
 
         {% if snapshot is null %}

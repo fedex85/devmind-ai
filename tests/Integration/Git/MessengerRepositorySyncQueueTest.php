@@ -10,6 +10,7 @@ use App\Identity\Domain\UserId;
 use App\Organization\Domain\OrganizationId;
 use App\Project\Domain\ProjectId;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
@@ -33,7 +34,7 @@ final class MessengerRepositorySyncQueueTest extends KernelTestCase
         $projectId = ProjectId::generate();
         $requestedBy = UserId::generate();
 
-        (new MessengerRepositorySyncQueue($bus))->enqueue($organizationId, $projectId, $requestedBy);
+        (new MessengerRepositorySyncQueue($bus, new NullLogger()))->enqueue($organizationId, $projectId, $requestedBy);
 
         $sent = $transport->getSent();
         self::assertCount(1, $sent);

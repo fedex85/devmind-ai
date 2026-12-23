@@ -6,6 +6,7 @@ namespace App\Organization\Application;
 
 use App\Identity\Domain\UserId;
 use App\Identity\Domain\UserRepository;
+use App\Organization\Domain\Membership;
 use App\Organization\Domain\MembershipRepository;
 use App\Organization\Domain\OrganizationId;
 use App\Organization\Domain\Permission;
@@ -31,9 +32,12 @@ final readonly class ListMembersHandler
         $organizationId = OrganizationId::fromString($query->organizationId);
         $this->access->assertCan($organizationId, UserId::fromString($query->actorId), Permission::ManageMembers);
 
+        $memberships = $this->memberships->ofOrganization($organizationId);
+        $users = $this->users->ofIds(array_map(static fn (Membership $membership): UserId => $membership->userId(), $memberships));
+
         $views = [];
-        foreach ($this->memberships->ofOrganization($organizationId) as $membership) {
-            $user = $this->users->ofId($membership->userId());
+        foreach ($memberships as $membership) {
+            $user = $users[$membership->userId()->value] ?? null;
             if (null === $user) {
                 // Sin claves foráneas entre agregados, una pertenencia huérfana se ignora en vez de romper la lista.
                 continue;

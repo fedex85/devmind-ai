@@ -138,6 +138,29 @@ final class RepositorySnapshotTest extends TestCase
             ->withPreviousData($this->synced(OrganizationId::generate(), $projectId));
     }
 
+    #[Test]
+    public function aPendingSnapshotIsInProgressOnlyForFiveMinutes(): void
+    {
+        $organizationId = OrganizationId::generate();
+        $projectId = ProjectId::generate();
+        $pending = RepositorySnapshot::pending($organizationId, $projectId, new \DateTimeImmutable('2026-12-18T10:00:00+00:00'))
+            ->withPreviousData($this->synced($organizationId, $projectId));
+
+        self::assertTrue($pending->isSyncInProgress(new \DateTimeImmutable('2026-12-18T10:04:59+00:00')));
+        self::assertFalse($pending->isSyncInProgress(new \DateTimeImmutable('2026-12-18T10:05:00+00:00')));
+    }
+
+    #[Test]
+    public function onlyAPendingSnapshotWithARequestDateIsInProgress(): void
+    {
+        $organizationId = OrganizationId::generate();
+        $projectId = ProjectId::generate();
+        $now = new \DateTimeImmutable('2026-12-18T12:00:00+00:00');
+
+        self::assertFalse($this->synced($organizationId, $projectId)->isSyncInProgress($now));
+        self::assertFalse(RepositorySnapshot::pending($organizationId, $projectId)->isSyncInProgress($now));
+    }
+
     private function synced(OrganizationId $organizationId, ProjectId $projectId): RepositorySnapshot
     {
         return RepositorySnapshot::synced(

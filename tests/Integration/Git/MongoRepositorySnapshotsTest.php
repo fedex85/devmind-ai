@@ -142,6 +142,20 @@ final class MongoRepositorySnapshotsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function theRequestDateOfAPendingSnapshotIsStored(): void
+    {
+        $snapshots = new MongoRepositorySnapshots($this->documentManager);
+        $organizationId = OrganizationId::generate();
+        $projectId = ProjectId::generate();
+        $requestedAt = new \DateTimeImmutable('2026-12-19T09:00:00+00:00');
+
+        $snapshots->save(RepositorySnapshot::pending($organizationId, $projectId, $requestedAt));
+        $this->documentManager->clear();
+
+        self::assertSame($requestedAt->getTimestamp(), $snapshots->ofProject($organizationId, $projectId)?->requestedAt?->getTimestamp());
+    }
+
+    #[Test]
     public function aFailedSnapshotWithPreviousDataKeepsTheBranches(): void
     {
         $snapshots = new MongoRepositorySnapshots($this->documentManager);

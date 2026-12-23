@@ -16,6 +16,7 @@ use App\Organization\Domain\OrganizationId;
 use App\Organization\Domain\Role;
 use App\Project\Domain\ProjectId;
 use App\Tests\Support\WebIntegrationTestCase;
+use Doctrine\DBAL\Connection;
 use Doctrine\ODM\MongoDB\DocumentManager;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\Test;
@@ -89,7 +90,9 @@ final class ProjectDetailTest extends WebIntegrationTestCase
         self::assertStringNotContainsString('a1b2c3d4e5f6a7b8', $commit->text());
         self::assertStringContainsString('Ana', $commit->text());
         self::assertStringContainsString('Añade el login', $commit->text());
-        self::assertStringContainsString('2026-12-17', $commit->text());
+        // Las fechas se guardan en UTC y se muestran en la hora de Madrid (UTC+1 en diciembre).
+        self::assertStringContainsString('2026-12-17 11:30', $commit->text());
+        self::assertStringContainsString('2026-12-18 13:00', $crawler->filter('section[aria-label="Sincronización"] time')->text());
     }
 
     #[Test]
@@ -148,6 +151,23 @@ final class ProjectDetailTest extends WebIntegrationTestCase
 
         $crawler = $this->client->request('GET', $this->detailUrl($acme, $projectId));
         self::assertCount(1, $crawler->filter('[data-sync-status="pending"]'));
+        self::assertCount(1, $crawler->filter('form button[disabled]'));
+    }
+
+    #[Test]
+    public function aStuckSyncCanBeLaunchedAgain(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Admin);
+        $this->logIn('ana@example.com');
+        $projectId = $this->registerProject($acme, 'billing-api');
+        $this->seed(RepositorySnapshot::pending($acme, $projectId, new \DateTimeImmutable('-1 hour')));
+
+        $crawler = $this->client->request('GET', $this->detailUrl($acme, $projectId));
+
+        self::assertCount(1, $crawler->filter('[data-pending-stale]'));
+        self::assertCount(0, $crawler->filter('form button[disabled]'));
     }
 
     #[Test]
@@ -203,7 +223,8 @@ final class ProjectDetailTest extends WebIntegrationTestCase
         $acme = $this->createOrganization('acme');
         $this->addMember($acme, $ana, Role::Admin);
         $this->logIn('ana@example.com');
-        $projectId = $this->registerProject($acme, 'billing-api', self::GITLAB);
+        $projectId = $this->registerProject($acme, 'billing-api');
+        $this->turnIntoLegacy($projectId, self::GITLAB);
         $token = $this->csrfToken($this->detailUrl($acme, $projectId), $this->syncUrl($acme, $projectId));
 
         $crawler = $this->client->request('POST', $this->syncUrl($acme, $projectId), ['_csrf_token' => $token]);
@@ -320,6 +341,9 @@ final class ProjectDetailTest extends WebIntegrationTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-sync-status="failed"]'));
         self::assertStringContainsString('GitHub no está disponible ahora mismo.', $crawler->filter('[data-sync-error]')->text());
+        // Mismo color de aviso que en el dashboard.
+        self::assertStringContainsString('text-warn', (string) $crawler->filter('[data-sync-status="failed"]')->attr('class'));
+        self::assertStringContainsString('text-warn', (string) $crawler->filter('[data-sync-alert]')->attr('class'));
         $html = (string) $this->client->getResponse()->getContent();
         foreach (['Exception', 'api.github.com', 'Stack trace', '.php'] as $internal) {
             self::assertStringNotContainsString($internal, $html, $internal);
@@ -372,12 +396,20 @@ final class ProjectDetailTest extends WebIntegrationTestCase
         $this->logIn($email);
     }
 
-    private function registerProject(OrganizationId $organizationId, string $name, string $url = self::REPOSITORY): ProjectId
+    private function registerProject(OrganizationId $organizationId, string $name): ProjectId
     {
-        $this->apiRequest('POST', '/organizations/'.$organizationId->value.'/projects', ['name' => $name, 'repositoryUrl' => $url]);
+        $this->apiRequest('POST', '/organizations/'.$organizationId->value.'/projects', ['name' => $name, 'repositoryUrl' => self::REPOSITORY]);
         self::assertResponseStatusCodeSame(201);
 
         return ProjectId::fromString((string) $this->jsonResponse()['id']);
+    }
+
+    /** Simula un proyecto registrado antes de exigir GitHub: ya no se puede crear por la API. */
+    private function turnIntoLegacy(ProjectId $projectId, string $url): void
+    {
+        $connection = self::getContainer()->get('doctrine.dbal.default_connection');
+        self::assertInstanceOf(Connection::class, $connection);
+        $connection->executeStatement('UPDATE projects SET repository_url = ? WHERE id = ?', [$url, $projectId->value]);
     }
 
     /**

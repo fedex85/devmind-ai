@@ -94,6 +94,18 @@ final class ListMembersHandlerTest extends TestCase
         self::assertCount(1, $members);
     }
 
+    #[Test]
+    public function loadsAllTheUsersInASingleQuery(): void
+    {
+        $acme = $this->fixture->organization('acme');
+        $admin = $this->fixture->member($acme, Role::Admin);
+        $this->fixture->member($acme, Role::Viewer);
+
+        ($this->handler)(new ListMembersQuery($admin->value, $acme->value));
+
+        self::assertSame(0, $this->fixture->users->singleLookups);
+    }
+
     private function memberWithEmail(OrganizationId $organizationId, string $email, Role $role): UserId
     {
         $id = UserId::generate();

@@ -17,6 +17,7 @@ use App\Project\Domain\Project;
 use App\Project\Domain\ProjectId;
 use App\Project\Domain\ProjectNotFound;
 use App\Tests\Support\AccessFixture;
+use App\Tests\Support\FixedClock;
 use App\Tests\Support\InMemoryProjectRepository;
 use App\Tests\Support\InMemoryRepositorySnapshots;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,7 +36,7 @@ final class GetRepositoryOverviewHandlerTest extends TestCase
         $this->fixture = new AccessFixture();
         $this->projects = new InMemoryProjectRepository();
         $this->snapshots = new InMemoryRepositorySnapshots();
-        $this->handler = new GetRepositoryOverviewHandler($this->fixture->access(), $this->fixture->memberships, $this->projects, $this->snapshots);
+        $this->handler = new GetRepositoryOverviewHandler($this->fixture->access(), $this->fixture->memberships, $this->projects, $this->snapshots, new FixedClock());
     }
 
     /**
@@ -116,6 +117,21 @@ final class GetRepositoryOverviewHandlerTest extends TestCase
         $this->expectException(ProjectNotFound::class);
 
         ($this->handler)(new GetRepositoryOverviewQuery($viewer->value, $organizationId->value, ProjectId::generate()->value));
+    }
+
+    #[Test]
+    public function theOverviewTellsWhetherASyncIsInProgress(): void
+    {
+        $organizationId = $this->fixture->organization();
+        $viewer = $this->fixture->member($organizationId, Role::Viewer);
+        $project = $this->project($organizationId);
+        $query = new GetRepositoryOverviewQuery($viewer->value, $organizationId->value, $project->id()->value);
+
+        self::assertFalse(($this->handler)($query)->syncInProgress);
+
+        $this->snapshots->save(RepositorySnapshot::pending($organizationId, $project->id(), new \DateTimeImmutable('2026-12-18T09:59:00+00:00')));
+
+        self::assertTrue(($this->handler)($query)->syncInProgress);
     }
 
     private function project(OrganizationId $organizationId): Project

@@ -28,6 +28,8 @@ class RepositorySnapshotDocument
 
     public ?string $error = null;
 
+    public ?\DateTimeImmutable $requestedAt = null;
+
     public function __construct(
         public string $organizationId,
         public string $projectId,

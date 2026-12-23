@@ -27,7 +27,8 @@ El diseño elegido combina dos propuestas del canvas de diseño: una «sala de c
 ## Consecuencias
 
 - **«Commits recientes», no «commits en 30 días».** Cada foto guarda solo los 30 últimos commits del repositorio, así que en un repositorio muy activo el gráfico se queda corto. El texto de la pantalla lo dice así para no prometer una cifra que no tenemos.
-- **Coste de la consulta:** el dashboard carga todas las fotos de la organización (con sus ramas y commits embebidos). Si crece, se añadirá una proyección con solo los campos necesarios o un índice por `organizationId`, junto con el índice único pendiente del ADR 0008.
+- **Coste de la consulta:** el dashboard carga todas las fotos de la organización (con sus ramas y commits embebidos), apoyándose en el índice por `organizationId`. Si crece, se añadirá una proyección con solo los campos necesarios.
 - **Tres lecturas por petición:** cada caso de uso comprueba la pertenencia por su cuenta. Es redundante pero barato, y mantiene cada caso de uso seguro por sí solo.
-- **Proyectos y Miembros siguen con la cabecera anterior** hasta que pasen al layout de organización.
+- **Proyectos, Miembros y el detalle de proyecto** usan el mismo layout de organización.
+- **Horas:** las plantillas muestran `Europe/Madrid`, pero el gráfico de commits sigue agrupando por día UTC.
 - **Google Fonts por CDN** suma una familia más; la decisión sobre CSP sigue pendiente de la Fase 9.

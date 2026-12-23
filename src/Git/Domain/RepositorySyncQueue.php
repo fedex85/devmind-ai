@@ -13,5 +13,8 @@ use App\Project\Domain\ProjectId;
  */
 interface RepositorySyncQueue
 {
+    /**
+     * @throws RepositorySyncNotQueued si la cola no está disponible
+     */
     public function enqueue(OrganizationId $organizationId, ProjectId $projectId, UserId $requestedBy): void;
 }

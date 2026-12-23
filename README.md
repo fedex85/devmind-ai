@@ -39,6 +39,7 @@ Requisitos: Docker y Docker Compose.
 make build      # construye las imágenes
 make up         # levanta php, nginx, postgres, mongo, redis y rabbitmq
 make install    # composer install
+docker compose exec php php bin/console doctrine:mongodb:schema:create --index   # índices de MongoDB
 curl http://localhost:8080/health
 ```
 

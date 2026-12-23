@@ -26,6 +26,25 @@ final class DoctrineUserRepositoryTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function findsSeveralUsersAtOnceIndexedById(): void
+    {
+        $repository = new DoctrineUserRepository($this->entityManager);
+        $ana = UserId::generate();
+        $luis = UserId::generate();
+        $repository->save(User::register($ana, 'ana@example.com', 'hash', new \DateTimeImmutable()));
+        $repository->save(User::register($luis, 'luis@example.com', 'hash', new \DateTimeImmutable()));
+        $repository->save(User::register(UserId::generate(), 'otra@example.com', 'hash', new \DateTimeImmutable()));
+        $this->entityManager->clear();
+
+        $found = $repository->ofIds([$ana, $luis, UserId::generate()]);
+
+        self::assertCount(2, $found);
+        self::assertSame('ana@example.com', $found[$ana->value]->email());
+        self::assertSame('luis@example.com', $found[$luis->value]->email());
+        self::assertSame([], $repository->ofIds([]));
+    }
+
+    #[Test]
     public function persistsAndReadsBackAUser(): void
     {
         $repository = new DoctrineUserRepository($this->entityManager);

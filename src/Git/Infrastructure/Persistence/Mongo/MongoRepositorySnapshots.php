@@ -51,6 +51,7 @@ final readonly class MongoRepositorySnapshots implements RepositorySnapshots
         );
         $document->syncedAt = $snapshot->syncedAt;
         $document->error = $snapshot->error;
+        $document->requestedAt = $snapshot->requestedAt;
 
         $this->documentManager->flush();
     }
@@ -104,6 +105,7 @@ final readonly class MongoRepositorySnapshots implements RepositorySnapshots
             ),
             $document->syncedAt,
             $document->error,
+            $document->requestedAt,
         );
     }
 }
