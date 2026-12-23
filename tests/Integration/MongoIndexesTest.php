@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration;
+
+use App\Git\Infrastructure\Persistence\Mongo\Document\RepositorySnapshotDocument;
+use App\Project\Infrastructure\Persistence\Mongo\Document\ProjectEventDocument;
+use App\Tests\Support\IntegrationTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+
+/**
+ * Todas las consultas a MongoDB filtran por organización: cada colección necesita un índice que empiece por ella.
+ */
+final class MongoIndexesTest extends IntegrationTestCase
+{
+    /**
+     * @return iterable<string, array{class-string, array<string, int>}>
+     */
+    public static function expectedIndexes(): iterable
+    {
+        yield 'fotos de repositorio' => [RepositorySnapshotDocument::class, ['organizationId' => 1, 'projectId' => 1]];
+        yield 'eventos de proyecto' => [ProjectEventDocument::class, ['organizationId' => 1, 'occurredAt' => -1]];
+    }
+
+    /**
+     * @param class-string       $document
+     * @param array<string, int> $key
+     */
+    #[Test]
+    #[DataProvider('expectedIndexes')]
+    public function theMappingDeclaresAnIndexByOrganization(string $document, array $key): void
+    {
+        $this->documentManager->getSchemaManager()->ensureDocumentIndexes($document);
+
+        $keys = [];
+        foreach ($this->documentManager->getDocumentCollection($document)->listIndexes() as $index) {
+            $keys[] = $index->getKey();
+        }
+
+        self::assertContains($key, $keys);
+    }
+}
