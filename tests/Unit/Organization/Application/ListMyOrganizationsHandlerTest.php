@@ -45,6 +45,18 @@ final class ListMyOrganizationsHandlerTest extends TestCase
     }
 
     #[Test]
+    public function loadsAllTheOrganizationsInASingleQuery(): void
+    {
+        $acme = $this->fixture->organization('acme');
+        $userId = $this->fixture->member($acme, Role::Admin);
+        $this->fixture->memberships->save(Membership::join(MembershipId::generate(), $this->fixture->organization('globex'), $userId, Role::Viewer, new \DateTimeImmutable()));
+
+        ($this->handler)(new ListMyOrganizationsQuery($userId->value));
+
+        self::assertSame(0, $this->fixture->organizations->singleLookups);
+    }
+
+    #[Test]
     public function doesNotListOrganizationsOfOtherUsers(): void
     {
         $acme = $this->fixture->organization('acme');

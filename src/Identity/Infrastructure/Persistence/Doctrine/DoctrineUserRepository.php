@@ -36,6 +36,20 @@ final readonly class DoctrineUserRepository implements UserRepository
         return $this->entityManager->getRepository(User::class)->findOneBy(['id' => $id]);
     }
 
+    public function ofIds(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $found = [];
+        foreach ($this->entityManager->getRepository(User::class)->findBy(['id' => $ids]) as $user) {
+            $found[$user->id()->value] = $user;
+        }
+
+        return $found;
+    }
+
     public function ofEmail(string $email): ?User
     {
         return $this->entityManager->getRepository(User::class)->findOneBy(['email' => $email]);
