@@ -23,6 +23,7 @@ framework:
 
         routing:
             App\Git\Infrastructure\Messaging\SyncRepositoryMessage: async
+            App\Analysis\Infrastructure\Messaging\AnalyzeFileMessage: async
 
 when@test:
     framework:
