@@ -87,6 +87,7 @@
             "symfony/runtime": true
         },
         "optimize-autoloader": true,
+        "process-timeout": 600,
         "preferred-install": {
             "*": "dist"
         },
