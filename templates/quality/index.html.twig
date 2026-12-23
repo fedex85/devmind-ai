@@ -1,0 +1,73 @@
+{% extends 'layout/organization.html.twig' %}
+
+{% set organization = organizationId %}
+{% set current = 'projects' %}
+
+{% block title %}Calidad de {{ quality.project.name }} · DevMind AI{% endblock %}
+
+{% block content %}
+    {% set project = quality.project %}
+    {% set routeParams = {organizationId: organizationId.value, projectId: project.id.value} %}
+    {% set canAnalyze = is_granted('analysis.run', organizationId) %}
+
+    <div class="mx-auto flex max-w-5xl flex-col gap-8">
+        <div>
+            <a href="{{ path('web_project_detail', routeParams) }}" class="text-[13px] text-ink-soft hover:text-ink">← {{ project.name }}</a>
+            <h1 class="font-display text-3xl font-semibold tracking-tight">Calidad</h1>
+            <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
+                Elige un archivo para que una IA lo revise. Su código se envía a un servicio externo.
+                Solo aparecen archivos PHP de hasta 12.000 bytes de la rama principal.
+            </p>
+        </div>
+
+        {% if quality.error %}
+            <div role="alert" data-files-error class="rounded-md border border-accent-line bg-warn-bg px-4 py-3 text-sm text-warn">
+                <p>{{ quality.error }}</p>
+                {% if quality.files is not empty %}
+                    <p class="mt-1 text-xs">Se muestran solo los archivos que ya se habían analizado.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if quality.files is not empty %}
+            {% set list %}
+                <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-panel">
+                    {% for file in quality.files %}
+                        <li data-file="{{ file.path }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                            <span class="min-w-0 flex-[1_1_260px] break-all font-mono text-[13px] text-ink">
+                                {% if file.analysis %}
+                                    <a href="{{ path('web_project_quality_report', routeParams|merge({path: file.path})) }}" class="hover:text-accent hover:underline">{{ file.path }}</a>
+                                {% else %}
+                                    {{ file.path }}
+                                {% endif %}
+                                {% if file.outdated %}
+                                    <span data-outdated class="mt-0.5 block font-sans text-xs text-warn">El archivo cambió después de analizarlo.</span>
+                                {% endif %}
+                            </span>
+                            {% if file.analysis and file.analysis.report %}
+                                {{ include('quality/_score.html.twig', {score: file.analysis.report.score, size: 'text-sm'}, with_context = false) }}
+                            {% endif %}
+                            {{ include('quality/_status.html.twig', {analysis: file.analysis, inProgress: file.inProgress}, with_context = false) }}
+                            {% if canAnalyze %}
+                                <button type="submit" name="path" value="{{ file.path }}" aria-label="Analizar {{ file.path }}" {{ file.inProgress ? 'disabled' }} class="rounded-md border border-line-strong px-3 py-1.5 text-[13px] font-medium text-ink hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">Analizar</button>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endset %}
+
+            {% if canAnalyze %}
+                <form method="post" action="{{ path('web_project_quality_analyze', routeParams) }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('file_analysis') }}">
+                    {{ list }}
+                </form>
+            {% else %}
+                {{ list }}
+            {% endif %}
+        {% elseif not quality.error %}
+            <div data-empty-state class="rounded-lg border border-dashed border-hairline px-6 py-8">
+                <p class="font-semibold">Este repositorio no tiene archivos PHP que se puedan analizar.</p>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

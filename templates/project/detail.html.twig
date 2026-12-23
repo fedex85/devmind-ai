@@ -31,6 +31,7 @@
             <a href="{{ path('web_projects_index', {organizationId: organizationId.value}) }}" class="text-[13px] text-ink-soft hover:text-ink">← Proyectos</a>
             <h1 class="font-display text-3xl font-semibold tracking-tight">{{ project.name }}</h1>
             <p class="mt-1 break-all font-mono text-xs text-ink-muted">{{ project.repositoryUrl }}</p>
+            <a href="{{ path('web_project_quality', {organizationId: organizationId.value, projectId: project.id.value}) }}" class="mt-4 inline-block rounded-md border border-accent px-4 py-2 text-sm font-semibold text-accent hover:bg-accent hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Revisar la calidad del código</a>
         </div>
 
         <section aria-label="Sincronización" class="flex flex-wrap items-center gap-4 rounded-lg border border-line bg-panel px-5 py-4">

@@ -53,3 +53,10 @@ services:
     App\Git\Domain\SourceFileReader: '@App\Git\Infrastructure\GitHub\GitHubSourceFileReader'
     App\Git\Domain\RepositorySnapshots: '@App\Git\Infrastructure\Persistence\Mongo\MongoRepositorySnapshots'
     App\Git\Domain\RepositorySyncQueue: '@App\Git\Infrastructure\Messaging\MessengerRepositorySyncQueue'
+
+# Las pruebas nunca llaman a GitHub para leer código.
+when@test:
+    services:
+        App\Tests\Support\FakeSourceFileReader:
+            public: true
+        App\Git\Domain\SourceFileReader: '@App\Tests\Support\FakeSourceFileReader'
