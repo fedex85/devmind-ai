@@ -7,13 +7,10 @@ namespace App\Git\Infrastructure\GitHub;
 use App\Git\Domain\Branch;
 use App\Git\Domain\BranchKind;
 use App\Git\Domain\CommitSummary;
-use App\Git\Domain\RepositoryNotFound;
 use App\Git\Domain\RepositoryReader;
 use App\Git\Domain\RepositoryRef;
 use App\Git\Domain\RepositoryUnavailable;
 use App\Git\Domain\Tag;
-use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Lee ramas, tags y commits de un repositorio público con la API REST de GitHub, sin autenticar.
@@ -22,11 +19,10 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final readonly class GitHubRepositoryReader implements RepositoryReader
 {
-    private const API = 'https://api.github.com';
     private const PER_PAGE_MAX = 100;
     private const MESSAGE_MAX_LENGTH = 200;
 
-    public function __construct(private HttpClientInterface $http)
+    public function __construct(private GitHubApi $api)
     {
     }
 
@@ -81,45 +77,7 @@ final readonly class GitHubRepositoryReader implements RepositoryReader
      */
     private function list(RepositoryRef $ref, string $resource, int $perPage): array
     {
-        $url = \sprintf('%s/repos/%s/%s/%s', self::API, rawurlencode($ref->owner), rawurlencode($ref->name), $resource);
-
-        try {
-            $response = $this->http->request('GET', $url, [
-                'query' => ['per_page' => $perPage],
-                'headers' => [
-                    'Accept' => 'application/vnd.github+json',
-                    'X-GitHub-Api-Version' => '2022-11-28',
-                    'User-Agent' => 'devmind-ai',
-                ],
-                'timeout' => 10,
-                'max_duration' => 20,
-            ]);
-
-            $status = $response->getStatusCode();
-            $headers = $response->getHeaders(false);
-
-            // GitHub responde 409 al pedir los commits de un repositorio vacío.
-            if (409 === $status && 'commits' === $resource) {
-                return [];
-            }
-
-            if (404 === $status) {
-                throw RepositoryNotFound::create();
-            }
-
-            if (429 === $status || (403 === $status && (isset($headers['retry-after']) || '0' === ($headers['x-ratelimit-remaining'][0] ?? null)))) {
-                throw RepositoryUnavailable::rateLimited();
-            }
-
-            if (200 !== $status) {
-                throw RepositoryUnavailable::create();
-            }
-
-            $items = $response->toArray(false);
-        } catch (ExceptionInterface) {
-            // Transporte caído o cuerpo ilegible (ambos son ExceptionInterface): no se propaga nada del fallo original.
-            throw RepositoryUnavailable::create();
-        }
+        $items = $this->api->get($ref, $resource, ['per_page' => $perPage], emptyOnConflict: 'commits' === $resource);
 
         if (!array_is_list($items)) {
             throw RepositoryUnavailable::create();
