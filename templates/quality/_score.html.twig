@@ -1,0 +1,2 @@
+{# Nota de 0 a 100. Variables: score (int), size (clase de tamaño). #}
+<span data-score class="font-mono {{ size }} {{ score >= 80 ? 'text-ok' : (score >= 50 ? 'text-warn' : 'text-danger') }}">{{ score }}<span class="text-xs text-ink-muted">/100</span></span>
