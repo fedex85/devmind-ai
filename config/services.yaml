@@ -48,7 +48,9 @@ services:
     App\Project\Domain\ProjectEventLog: '@App\Project\Infrastructure\Persistence\Mongo\MongoProjectEventLog'
     App\Analysis\Domain\FileAnalyses: '@App\Analysis\Infrastructure\Persistence\Mongo\MongoFileAnalyses'
     App\Analysis\Domain\AnalysisQueue: '@App\Analysis\Infrastructure\Messaging\MessengerAnalysisQueue'
-    App\Analysis\Domain\CodeAnalyzer: '@App\Analysis\Infrastructure\Groq\GroqCodeAnalyzer'
+    # Groq por defecto; Claude con AI_PROVIDER=claude (ADR 0010).
+    App\Analysis\Domain\CodeAnalyzer:
+        factory: ['@App\Analysis\Infrastructure\CodeAnalyzerFactory', 'create']
     App\Git\Domain\RepositoryReader: '@App\Git\Infrastructure\GitHub\GitHubRepositoryReader'
     App\Git\Domain\SourceFileReader: '@App\Git\Infrastructure\GitHub\GitHubSourceFileReader'
     App\Git\Domain\RepositorySnapshots: '@App\Git\Infrastructure\Persistence\Mongo\MongoRepositorySnapshots'

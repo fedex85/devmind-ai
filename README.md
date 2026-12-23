@@ -16,7 +16,7 @@ Plataforma para equipos de desarrollo que **audita código, gestiona errores, ge
 Dos usos distintos de IA, documentados por separado:
 
 - **Claude Code** → herramienta con la que se *construye* el proyecto. Registro por fase en [`docs/claude-code/`](docs/claude-code) y reglas en [`CLAUDE.md`](CLAUDE.md).
-- **API de Claude** → funcionalidad *dentro* de la aplicación (análisis de código, clasificación de errores, asistente). Llega en la Fase 6.
+- **API de Claude** → funcionalidad *dentro* de la aplicación (análisis de código, clasificación de errores, asistente). El adaptador está preparado, pero el proveedor activo es Groq para no generar gasto: ver el [ADR 0010](docs/adr/0010-proveedor-de-ia-groq-activo-claude-preparado.md).
 
 ## Arquitectura
 
