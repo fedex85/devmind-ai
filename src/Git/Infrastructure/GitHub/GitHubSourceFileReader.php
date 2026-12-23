@@ -12,6 +12,7 @@ use App\Git\Domain\SourceFileContent;
 use App\Git\Domain\SourceFileNotFound;
 use App\Git\Domain\SourceFileReader;
 use App\Git\Domain\SourceFileTooLarge;
+use App\Git\Domain\SourcePath;
 
 /**
  * Lista y lee archivos PHP de la rama por defecto de un repositorio público.
@@ -21,7 +22,6 @@ use App\Git\Domain\SourceFileTooLarge;
 final readonly class GitHubSourceFileReader implements SourceFileReader
 {
     private const MAX_FILES = 500;
-    private const EXCLUDED_FOLDERS = ['vendor', 'node_modules', 'var'];
 
     public function __construct(private GitHubApi $api)
     {
@@ -52,7 +52,7 @@ final readonly class GitHubSourceFileReader implements SourceFileReader
             $sha = $entry['sha'] ?? null;
             $size = $entry['size'] ?? null;
 
-            if (\is_string($path) && \is_string($sha) && \is_int($size) && $size <= self::MAX_BYTES && self::isAllowed($path)) {
+            if (\is_string($path) && \is_string($sha) && \is_int($size) && $size <= self::MAX_BYTES && SourcePath::isAnalyzable($path)) {
                 $files[] = new SourceFile($path, $sha, $size);
             }
         }
@@ -64,7 +64,7 @@ final readonly class GitHubSourceFileReader implements SourceFileReader
 
     public function read(RepositoryRef $ref, string $path): SourceFileContent
     {
-        if (!self::isAllowed($path)) {
+        if (!SourcePath::isAnalyzable($path)) {
             throw SourceFileNotFound::create();
         }
 
@@ -99,23 +99,5 @@ final readonly class GitHubSourceFileReader implements SourceFileReader
         }
 
         return new SourceFileContent($path, $sha, $content);
-    }
-
-    /**
-     * Solo rutas relativas y sin saltos a archivos PHP propios del repositorio.
-     */
-    private static function isAllowed(string $path): bool
-    {
-        $segments = explode('/', $path);
-
-        foreach ($segments as $segment) {
-            if (\in_array($segment, ['', '.', '..'], true)) {
-                return false;
-            }
-        }
-
-        $folders = \array_slice($segments, 0, -1);
-
-        return str_ends_with($path, '.php') && [] === array_intersect($folders, self::EXCLUDED_FOLDERS);
     }
 }

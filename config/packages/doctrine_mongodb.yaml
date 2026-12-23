@@ -12,6 +12,11 @@ doctrine_mongodb:
                     is_bundle: false
                     dir: '%kernel.project_dir%/src/Project/Infrastructure/Persistence/Mongo/Mapping'
                     prefix: 'App\Project\Infrastructure\Persistence\Mongo\Document'
+                Analysis:
+                    type: xml
+                    is_bundle: false
+                    dir: '%kernel.project_dir%/src/Analysis/Infrastructure/Persistence/Mongo/Mapping'
+                    prefix: 'App\Analysis\Infrastructure\Persistence\Mongo\Document'
                 Git:
                     type: xml
                     is_bundle: false

@@ -46,6 +46,8 @@ services:
     App\Organization\Domain\MembershipRepository: '@App\Organization\Infrastructure\Persistence\Doctrine\DoctrineMembershipRepository'
     App\Project\Domain\ProjectRepository: '@App\Project\Infrastructure\Persistence\Doctrine\DoctrineProjectRepository'
     App\Project\Domain\ProjectEventLog: '@App\Project\Infrastructure\Persistence\Mongo\MongoProjectEventLog'
+    App\Analysis\Domain\FileAnalyses: '@App\Analysis\Infrastructure\Persistence\Mongo\MongoFileAnalyses'
+    App\Analysis\Domain\AnalysisQueue: '@App\Analysis\Infrastructure\Messaging\MessengerAnalysisQueue'
     App\Analysis\Domain\CodeAnalyzer: '@App\Analysis\Infrastructure\Groq\GroqCodeAnalyzer'
     App\Git\Domain\RepositoryReader: '@App\Git\Infrastructure\GitHub\GitHubRepositoryReader'
     App\Git\Domain\SourceFileReader: '@App\Git\Infrastructure\GitHub\GitHubSourceFileReader'
