@@ -44,6 +44,10 @@ sin su evento de registro. Es aceptable en el MVP porque el evento es histórico
 En la Fase 7 se sustituye por eventos publicados con Symfony Messenger sobre RabbitMQ (patrón *outbox*), con reintentos e idempotencia.
 Desde la Fase 5 Messenger ya se usa para sincronizar repositorios (ADR 0008), pero el patrón *outbox* de los eventos sigue siendo trabajo de la Fase 7.
 
+### Revisión tras la Fase 5
+- **Transacciones en Application** mediante el puerto `TransactionManager`: crear una organización y su administrador es atómico.
+- **Índices de MongoDB** que empiezan por `organizationId`, porque todas las consultas filtran por él: `(organizationId, projectId)` en `repository_snapshots` y `(organizationId, occurredAt)` en `project_events`. Se declaran en el mapeo XML y se crean con `doctrine:mongodb:schema:create --index`.
+
 ## Alternativas descartadas
 - **Todo en PostgreSQL con columnas JSONB:** válido, pero no demuestra el criterio de elección y penaliza las escrituras masivas de logs.
 - **Todo en MongoDB:** se pierde la integridad referencial y las restricciones únicas, valiosas para usuarios y organizaciones.

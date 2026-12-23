@@ -27,5 +27,7 @@ La plataforma es multitenant (ADR 0003). Hace falta saber quién es cada usuario
 
 - El actor (`actorId`) viaja en cada comando/consulta; en 3b saldrá del usuario autenticado, nunca del cliente.
 - Los eventos de proyecto registran `registeredBy` para auditoría.
+- **Duplicados simultáneos:** los índices únicos son la garantía final; los repositorios Doctrine traducen la violación al error del dominio en lugar de dar un 500.
+- **Alta atómica:** la organización y la pertenencia de su administrador se guardan en una sola transacción; lo mismo el usuario y su organización en `app:user:create`.
 - **Límite conocido:** la comprobación del último admin no es atómica; dos peticiones simultáneas podrían dejar la organización sin admin. Se aborda con bloqueo de fila o restricción en BD cuando haya concurrencia real.
 - Fuera de alcance aquí: enumeración de usuarios en el registro (mensaje de email duplicado), *rate limiting*, CSRF y sesiones (3b).
