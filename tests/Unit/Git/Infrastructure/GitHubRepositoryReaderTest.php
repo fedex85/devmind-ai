@@ -8,6 +8,7 @@ use App\Git\Domain\BranchKind;
 use App\Git\Domain\RepositoryNotFound;
 use App\Git\Domain\RepositoryRef;
 use App\Git\Domain\RepositoryUnavailable;
+use App\Git\Infrastructure\GitHub\GitHubApi;
 use App\Git\Infrastructure\GitHub\GitHubRepositoryReader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -97,7 +98,7 @@ final class GitHubRepositoryReaderTest extends TestCase
     public function aNonPositiveLimitReturnsNothingWithoutCallingGitHub(): void
     {
         // MockHttpClient sin respuestas falla si se hace cualquier petición.
-        $reader = new GitHubRepositoryReader(new MockHttpClient([]));
+        $reader = new GitHubRepositoryReader(new GitHubApi(new MockHttpClient([])));
 
         self::assertSame([], $reader->recentCommits($this->ref, 0));
     }
@@ -221,7 +222,7 @@ final class GitHubRepositoryReaderTest extends TestCase
 
     private function reader(MockResponse $response): GitHubRepositoryReader
     {
-        return new GitHubRepositoryReader(new MockHttpClient($response, 'https://api.github.com'));
+        return new GitHubRepositoryReader(new GitHubApi(new MockHttpClient($response, 'https://api.github.com')));
     }
 
     /**
