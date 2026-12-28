@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <!-- Sin asociaciones ORM: organización y proyecto se referencian solo por id. -->
+    <entity name="App\Incident\Domain\Incident" table="incidents">
+        <indexes>
+            <!-- La lista de una organización: abiertas primero y por última aparición. -->
+            <index name="idx_incidents_organization_status" columns="organization_id,status,last_seen_at"/>
+        </indexes>
+        <unique-constraints>
+            <unique-constraint name="uniq_incidents_fingerprint" columns="organization_id,project_id,fingerprint"/>
+        </unique-constraints>
+
+        <id name="id" type="incident_id" column="id">
+            <generator strategy="NONE"/>
+        </id>
+        <field name="organizationId" type="organization_id" column="organization_id"/>
+        <field name="projectId" type="project_id" column="project_id"/>
+        <field name="fingerprint" type="string" length="64"/>
+        <field name="exceptionClass" type="string" length="255" column="exception_class"/>
+        <field name="message" type="string" length="1000"/>
+        <field name="file" type="string" length="500" nullable="true"/>
+        <field name="line" type="integer" nullable="true"/>
+        <field name="severity" enum-type="App\Incident\Domain\Severity" length="20"/>
+        <field name="status" enum-type="App\Incident\Domain\IncidentStatus" length="20"/>
+        <field name="occurrences" type="integer"/>
+        <field name="firstSeenAt" type="datetime_immutable" column="first_seen_at"/>
+        <field name="lastSeenAt" type="datetime_immutable" column="last_seen_at"/>
+        <field name="resolvedAt" type="datetime_immutable" column="resolved_at" nullable="true"/>
+    </entity>
+</doctrine-mapping>
