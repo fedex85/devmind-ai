@@ -9,7 +9,7 @@ Plataforma para equipos de desarrollo que **audita código, gestiona errores, ge
 | TestForge AI | Generación de pruebas PHPUnit y detección de escenarios sin cubrir |
 | SprintIQ | Análisis del SDLC: cuellos de botella, informes de sprint y deuda técnica |
 
-> **Estado:** Fase 5 de 10 (integración con repositorios Git). Ver [hoja de ruta](#hoja-de-ruta).
+> **Estado:** Fase 6 de 10 completada (análisis de código con IA). Ver [hoja de ruta](#hoja-de-ruta).
 
 ## Claude Code vs. API de Claude
 
@@ -88,7 +88,7 @@ Git Flow: `main` (producción), `develop` (integración) y `feature/*`, `release
 | 3 | Autenticación, usuarios y permisos | 4 | Hecha |
 | 4 | Dashboard con Twig | 4 | Hecha |
 | 5 | Integración con repositorios Git | 5 | Hecha |
-| 6 | Integración de inteligencia artificial | 7 | Pendiente |
+| 6 | Integración de inteligencia artificial | 7 | Hecha |
 | 7 | Gestión de errores y logs | 5 | Pendiente |
 | 8 | Generación de pruebas automatizadas | 6 | Pendiente |
 | 9 | Seguridad y revisiones OWASP | 4 | Pendiente |
