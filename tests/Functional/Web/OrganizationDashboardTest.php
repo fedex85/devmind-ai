@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Web;
 
+use App\Analysis\Domain\AnalysisReport;
+use App\Analysis\Domain\FileAnalysis;
+use App\Analysis\Domain\Finding;
+use App\Analysis\Domain\Severity;
+use App\Analysis\Infrastructure\Persistence\Mongo\MongoFileAnalyses;
 use App\Git\Domain\Branch;
 use App\Git\Domain\BranchKind;
 use App\Git\Domain\CommitSummary;
@@ -86,7 +91,7 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
     }
 
     #[Test]
-    public function theQualityTestsAndSecurityStagesAreHonestlyEmptyAndNameTheirRealPhase(): void
+    public function theTestsAndSecurityStagesAreHonestlyEmptyAndNameTheirRealPhase(): void
     {
         $ana = $this->registerUser('ana@example.com');
         $acme = $this->createOrganization('acme');
@@ -96,19 +101,19 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
         $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
 
         $cards = $crawler->filter('[data-empty-card]');
-        self::assertCount(3, $cards);
+        self::assertCount(2, $cards);
 
         $phases = [];
         foreach ($cards as $card) {
             $text = preg_replace('/\s+/', ' ', $card->textContent) ?? '';
-            foreach (['Calidad' => 'Fase 6', 'Pruebas' => 'Fase 8', 'Seguridad' => 'Fase 9'] as $title => $phase) {
+            foreach (['Pruebas' => 'Fase 8', 'Seguridad' => 'Fase 9'] as $title => $phase) {
                 if (str_contains($text, $title)) {
                     $phases[$title] = str_contains($text, 'Disponible con la '.$phase);
                 }
             }
         }
 
-        self::assertSame(['Calidad' => true, 'Pruebas' => true, 'Seguridad' => true], $phases);
+        self::assertSame(['Pruebas' => true, 'Seguridad' => true], $phases);
     }
 
     #[Test]
@@ -168,6 +173,49 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
         self::assertSame('2', $crawler->filter('[data-branch-kind-summary] [data-kind="feature"]')->attr('data-count'));
         self::assertSame('1', $crawler->filter('[data-branch-kind-summary] [data-kind="main"]')->attr('data-count'));
         self::assertCount(0, $crawler->filter('[data-branch-kind-summary] [data-kind="hotfix"]'));
+    }
+
+    #[Test]
+    public function withoutAnalysesTheQualityStageExplainsHowToStart(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Admin);
+        $this->logIn('ana@example.com');
+
+        $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
+
+        self::assertCount(1, $crawler->filter('[data-stage="quality"] [data-empty-quality]'));
+        self::assertCount(0, $crawler->filter('[data-stage="quality"] [data-value]'));
+    }
+
+    #[Test]
+    public function theAnalyzedFilesFeedTheQualityStageAndMarkTheirProject(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Viewer);
+        $luis = $this->registerUser('luis@example.com');
+        $this->addMember($acme, $luis, Role::Admin);
+        $this->logIn('luis@example.com');
+        $analyzed = $this->registerProject($acme, 'billing-api');
+        $never = $this->registerProject($acme, 'worker');
+        $now = new \DateTimeImmutable();
+        $analyses = new MongoFileAnalyses($this->documentManager());
+        foreach (['src/A.php' => 50, 'src/B.php' => 80] as $path => $score) {
+            $report = new AnalysisReport($score, 'Resumen', [new Finding(1, Severity::High, 'T', 'E', 'S')]);
+            $analyses->save(FileAnalysis::pending($acme, $analyzed, $path, $now)->completed('sha', 'modelo', $report, $now));
+        }
+        $this->client->request('GET', '/logout');
+        $this->logIn('ana@example.com');
+
+        $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
+
+        self::assertStringStartsWith('65', trim($crawler->filter('[data-stage="quality"] [data-value="score"]')->text()));
+        self::assertSame('2', trim($crawler->filter('[data-stage="quality"] [data-value="files"]')->text()));
+        self::assertSame('2', trim($crawler->filter('[data-stage="quality"] [data-value="high-findings"]')->text()));
+        self::assertCount(1, $crawler->filter(\sprintf('[data-project="%s"] [data-quality-bar="on"]', $analyzed->value)));
+        self::assertCount(0, $crawler->filter(\sprintf('[data-project="%s"] [data-quality-bar="on"]', $never->value)));
     }
 
     #[Test]

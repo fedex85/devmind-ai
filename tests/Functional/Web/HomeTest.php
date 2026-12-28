@@ -23,6 +23,20 @@ final class HomeTest extends WebIntegrationTestCase
     }
 
     #[Test]
+    public function theRootAddressLeadsToTheApplication(): void
+    {
+        $this->client->request('GET', '/');
+        self::assertStringEndsWith('/login', (string) $this->client->getResponse()->headers->get('Location'));
+
+        $this->registerUser('ana@example.com');
+        $this->logIn('ana@example.com');
+        $this->client->request('GET', '/');
+
+        self::assertResponseRedirects();
+        self::assertStringEndsWith('/app', (string) $this->client->getResponse()->headers->get('Location'));
+    }
+
+    #[Test]
     public function aUserWithoutOrganizationsSeesTheEmptyStateAndTheCreationForm(): void
     {
         $this->registerUser('ana@example.com');

@@ -55,5 +55,16 @@ final class MongoFileAnalysesTest extends IntegrationTestCase
 
         self::assertNull($this->analyses->ofPath($other, $projectId, 'src/A.php'));
         self::assertSame([], $this->analyses->ofProject($other, $projectId));
+        self::assertSame([], $this->analyses->ofOrganization($other));
+    }
+
+    #[Test]
+    public function recoversTheAnalysesOfEveryProjectOfAnOrganization(): void
+    {
+        $organizationId = OrganizationId::generate();
+        $this->analyses->save(FileAnalysis::pending($organizationId, ProjectId::generate(), 'src/A.php', new \DateTimeImmutable()));
+        $this->analyses->save(FileAnalysis::pending($organizationId, ProjectId::generate(), 'src/B.php', new \DateTimeImmutable()));
+
+        self::assertEqualsCanonicalizing(['src/A.php', 'src/B.php'], array_column($this->analyses->ofOrganization($organizationId), 'path'));
     }
 }

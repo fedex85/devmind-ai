@@ -34,4 +34,12 @@ final class InMemoryFileAnalyses implements FileAnalyses
 
         return $found;
     }
+
+    public function ofOrganization(OrganizationId $organizationId): array
+    {
+        return array_values(array_filter(
+            $this->analyses,
+            static fn (FileAnalysis $a): bool => $a->organizationId->equals($organizationId),
+        ));
+    }
 }
