@@ -6,6 +6,7 @@ namespace App\Tests\Integration;
 
 use App\Analysis\Infrastructure\Persistence\Mongo\Document\FileAnalysisDocument;
 use App\Git\Infrastructure\Persistence\Mongo\Document\RepositorySnapshotDocument;
+use App\Incident\Infrastructure\Persistence\Mongo\Document\ErrorOccurrenceDocument;
 use App\Project\Infrastructure\Persistence\Mongo\Document\ProjectEventDocument;
 use App\Tests\Support\IntegrationTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -23,6 +24,8 @@ final class MongoIndexesTest extends IntegrationTestCase
     {
         yield 'fotos de repositorio' => [RepositorySnapshotDocument::class, ['organizationId' => 1, 'projectId' => 1]];
         yield 'análisis de archivos' => [FileAnalysisDocument::class, ['organizationId' => 1, 'projectId' => 1, 'path' => 1]];
+        yield 'apariciones de un error' => [ErrorOccurrenceDocument::class, ['organizationId' => 1, 'projectId' => 1, 'fingerprint' => 1, 'occurredAt' => -1]];
+        yield 'evento repetido' => [ErrorOccurrenceDocument::class, ['organizationId' => 1, 'projectId' => 1, 'eventId' => 1]];
         yield 'eventos de proyecto' => [ProjectEventDocument::class, ['organizationId' => 1, 'occurredAt' => -1]];
     }
 
