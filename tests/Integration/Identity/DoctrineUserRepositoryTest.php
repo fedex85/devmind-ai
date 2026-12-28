@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Identity;
 
 use App\Identity\Domain\User;
+use App\Identity\Domain\UserAlreadyRegistered;
 use App\Identity\Domain\UserId;
 use App\Identity\Infrastructure\Persistence\Doctrine\DoctrineUserRepository;
 use App\Tests\Support\IntegrationTestCase;
@@ -12,6 +13,37 @@ use PHPUnit\Framework\Attributes\Test;
 
 final class DoctrineUserRepositoryTest extends IntegrationTestCase
 {
+    #[Test]
+    public function aDuplicatedEmailThatSlipsPastTheCheckIsReportedAsAlreadyRegistered(): void
+    {
+        $repository = new DoctrineUserRepository($this->entityManager);
+        $repository->save(User::register(UserId::generate(), 'ana@example.com', 'hash', new \DateTimeImmutable()));
+
+        $this->expectException(UserAlreadyRegistered::class);
+        $this->expectExceptionMessage('ana@example.com');
+
+        $repository->save(User::register(UserId::generate(), 'ana@example.com', 'otro-hash', new \DateTimeImmutable()));
+    }
+
+    #[Test]
+    public function findsSeveralUsersAtOnceIndexedById(): void
+    {
+        $repository = new DoctrineUserRepository($this->entityManager);
+        $ana = UserId::generate();
+        $luis = UserId::generate();
+        $repository->save(User::register($ana, 'ana@example.com', 'hash', new \DateTimeImmutable()));
+        $repository->save(User::register($luis, 'luis@example.com', 'hash', new \DateTimeImmutable()));
+        $repository->save(User::register(UserId::generate(), 'otra@example.com', 'hash', new \DateTimeImmutable()));
+        $this->entityManager->clear();
+
+        $found = $repository->ofIds([$ana, $luis, UserId::generate()]);
+
+        self::assertCount(2, $found);
+        self::assertSame('ana@example.com', $found[$ana->value]->email());
+        self::assertSame('luis@example.com', $found[$luis->value]->email());
+        self::assertSame([], $repository->ofIds([]));
+    }
+
     #[Test]
     public function persistsAndReadsBackAUser(): void
     {

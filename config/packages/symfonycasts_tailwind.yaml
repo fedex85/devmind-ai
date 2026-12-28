@@ -1,0 +1,3 @@
+symfonycasts_tailwind:
+    # Versión fijada del binario independiente de Tailwind: sin Node, y builds reproducibles.
+    binary_version: 'v4.1.11'

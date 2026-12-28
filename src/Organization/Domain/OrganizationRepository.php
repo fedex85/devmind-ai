@@ -13,5 +13,14 @@ interface OrganizationRepository
 
     public function ofId(OrganizationId $id): ?Organization;
 
+    /**
+     * Busca de una vez las organizaciones pedidos; los que no existen se omiten.
+     *
+     * @param list<OrganizationId> $ids
+     *
+     * @return array<string, Organization> indexado por el valor del identificador
+     */
+    public function ofIds(array $ids): array;
+
     public function ofSlug(string $slug): ?Organization;
 }

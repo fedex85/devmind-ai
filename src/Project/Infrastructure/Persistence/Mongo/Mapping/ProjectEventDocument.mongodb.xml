@@ -9,5 +9,11 @@
         <field field-name="type" type="string"/>
         <field field-name="payload" type="hash"/>
         <field field-name="occurredAt" type="date_immutable"/>
+        <indexes>
+            <index name="organization_occurred_at">
+                <key name="organizationId" order="asc"/>
+                <key name="occurredAt" order="desc"/>
+            </index>
+        </indexes>
     </document>
 </doctrine-mongo-mapping>

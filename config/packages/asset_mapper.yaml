@@ -1,0 +1,11 @@
+framework:
+    asset_mapper:
+        # Directorios cuyos archivos se sirven como assets (con huella en producción).
+        paths:
+            - assets/
+        missing_import_mode: strict
+
+when@prod:
+    framework:
+        asset_mapper:
+            missing_import_mode: warn

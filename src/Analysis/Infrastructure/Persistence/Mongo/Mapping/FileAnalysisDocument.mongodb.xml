@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mongo-mapping xmlns="http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping"
+                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                        xsi:schemaLocation="http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping https://www.doctrine-project.org/schemas/odm/doctrine-mongo-mapping.xsd">
+    <document name="App\Analysis\Infrastructure\Persistence\Mongo\Document\FileAnalysisDocument" collection="file_analyses">
+        <id field-name="id" strategy="auto"/>
+        <field field-name="organizationId" type="string"/>
+        <field field-name="projectId" type="string"/>
+        <field field-name="path" type="string"/>
+        <field field-name="status" type="string"/>
+        <field field-name="sha" type="string" nullable="true"/>
+        <field field-name="model" type="string" nullable="true"/>
+        <field field-name="report" type="hash" nullable="true"/>
+        <field field-name="error" type="string" nullable="true"/>
+        <field field-name="requestedAt" type="date_immutable" nullable="true"/>
+        <field field-name="finishedAt" type="date_immutable" nullable="true"/>
+        <indexes>
+            <index name="organization_project_path" unique="true">
+                <key name="organizationId" order="asc"/>
+                <key name="projectId" order="asc"/>
+                <key name="path" order="asc"/>
+            </index>
+        </indexes>
+    </document>
+</doctrine-mongo-mapping>

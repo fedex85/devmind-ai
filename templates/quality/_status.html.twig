@@ -1,0 +1,10 @@
+{# Estado de un análisis. Variables: analysis (FileAnalysis | null), inProgress (bool). #}
+{% set status = analysis ? analysis.status.value : 'none' %}
+{% set label = {none: 'Sin analizar', pending: inProgress ? 'En curso' : 'Tarda más de lo normal', completed: 'Analizado', failed: 'Falló'}[status] %}
+{% set style = {
+    none: 'border-line-strong text-ink-soft',
+    pending: inProgress ? 'border-line-strong text-ink-soft' : 'border-transparent bg-warn-bg text-warn',
+    completed: 'border-transparent bg-ok-bg text-ok',
+    failed: 'border-transparent bg-warn-bg text-warn',
+}[status] %}
+<span data-analysis-status="{{ status }}" class="whitespace-nowrap rounded border px-2 py-0.5 font-mono text-xs {{ style }}">{{ label }}</span>

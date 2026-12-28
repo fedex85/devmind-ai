@@ -5,6 +5,8 @@
 /vendor/
 /public/bundles/
 /node_modules/
+/assets/vendor/
+/public/assets/
 
 ###> phpunit / php-cs-fixer ###
 .phpunit.result.cache

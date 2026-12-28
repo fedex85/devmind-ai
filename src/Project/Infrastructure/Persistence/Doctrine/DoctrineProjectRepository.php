@@ -6,8 +6,10 @@ namespace App\Project\Infrastructure\Persistence\Doctrine;
 
 use App\Organization\Domain\OrganizationId;
 use App\Project\Domain\Project;
+use App\Project\Domain\ProjectAlreadyRegistered;
 use App\Project\Domain\ProjectId;
 use App\Project\Domain\ProjectRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class DoctrineProjectRepository implements ProjectRepository
@@ -16,10 +18,18 @@ final readonly class DoctrineProjectRepository implements ProjectRepository
     {
     }
 
+    /**
+     * El índice único es la garantía final: si dos peticiones simultáneas pasan la comprobación previa,
+     * la segunda se traduce al error del dominio en lugar de terminar en un 500.
+     */
     public function save(Project $project): void
     {
-        $this->entityManager->persist($project);
-        $this->entityManager->flush();
+        try {
+            $this->entityManager->persist($project);
+            $this->entityManager->flush();
+        } catch (UniqueConstraintViolationException) {
+            throw ProjectAlreadyRegistered::withName($project->name());
+        }
     }
 
     public function ofId(OrganizationId $organizationId, ProjectId $id): ?Project

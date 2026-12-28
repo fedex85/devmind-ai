@@ -10,4 +10,9 @@ final class UserNotFound extends \DomainException
     {
         return new self(\sprintf('No existe el usuario %s.', $id));
     }
+
+    public static function withEmail(string $email): self
+    {
+        return new self(\sprintf('No hay ningún usuario registrado con el email %s.', $email));
+    }
 }

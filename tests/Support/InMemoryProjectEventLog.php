@@ -28,6 +28,17 @@ final class InMemoryProjectEventLog implements ProjectEventLog
         ));
     }
 
+    public function recentForOrganization(OrganizationId $organizationId, int $limit): array
+    {
+        $events = array_values(array_filter(
+            $this->events,
+            static fn (ProjectEvent $event): bool => $event->organizationId->equals($organizationId),
+        ));
+        usort($events, static fn (ProjectEvent $a, ProjectEvent $b): int => $b->occurredAt <=> $a->occurredAt);
+
+        return \array_slice($events, 0, max(0, $limit));
+    }
+
     /**
      * @return list<ProjectEvent>
      */

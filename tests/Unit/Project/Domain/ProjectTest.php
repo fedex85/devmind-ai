@@ -56,6 +56,26 @@ final class ProjectTest extends TestCase
     /**
      * @return iterable<string, array{string}>
      */
+    public static function nonGitHubRepositoryUrls(): iterable
+    {
+        yield 'otro proveedor' => ['https://gitlab.com/acme/payments'];
+        yield 'dominio parecido' => ['https://github.com.evil.com/acme/payments'];
+        yield 'sin repositorio' => ['https://github.com/acme'];
+    }
+
+    #[Test]
+    #[DataProvider('nonGitHubRepositoryUrls')]
+    public function onlyGitHubRepositoriesCanBeRegistered(string $url): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Solo se admiten repositorios de GitHub');
+
+        Project::register(ProjectId::generate(), OrganizationId::generate(), 'API', $url, new \DateTimeImmutable());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function invalidNames(): iterable
     {
         yield 'vacío' => [''];

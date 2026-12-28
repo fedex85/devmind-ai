@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Git\Infrastructure\Persistence\Mongo\Document\RepositorySnapshotDocument;
 use App\Project\Infrastructure\Persistence\Mongo\Document\ProjectEventDocument;
 use Doctrine\ODM\MongoDB\DocumentManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -46,5 +47,6 @@ abstract class IntegrationTestCase extends KernelTestCase
         $schemaTool->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
 
         $documentManager->getDocumentCollection(ProjectEventDocument::class)->deleteMany([]);
+        $documentManager->getDocumentCollection(RepositorySnapshotDocument::class)->deleteMany([]);
     }
 }

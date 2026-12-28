@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Project\Domain;
 
 use App\Organization\Domain\OrganizationId;
+use App\Shared\Domain\GitHubRepositoryUrl;
 
 /**
  * Agregado raíz. Referencia a su organización solo por identificador (sin asociación ORM):
@@ -83,6 +84,11 @@ class Project
             || isset($parts['pass'])
         ) {
             throw new \InvalidArgumentException('La URL del repositorio debe ser https, válida, de hasta 255 caracteres y sin credenciales.');
+        }
+
+        // Solo se registra lo que se puede sincronizar (hoy, GitHub).
+        if (null === GitHubRepositoryUrl::tryParse($url)) {
+            throw new \InvalidArgumentException('Solo se admiten repositorios de GitHub con una URL como https://github.com/propietario/repositorio.');
         }
 
         return $url;

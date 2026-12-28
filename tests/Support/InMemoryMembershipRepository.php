@@ -44,6 +44,14 @@ final class InMemoryMembershipRepository implements MembershipRepository
         ));
     }
 
+    public function forUser(UserId $userId): array
+    {
+        return array_values(array_filter(
+            $this->memberships,
+            static fn (Membership $membership): bool => $membership->userId()->equals($userId),
+        ));
+    }
+
     public function countAdmins(OrganizationId $organizationId): int
     {
         return \count(array_filter(

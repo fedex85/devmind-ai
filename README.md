@@ -9,14 +9,14 @@ Plataforma para equipos de desarrollo que **audita código, gestiona errores, ge
 | TestForge AI | Generación de pruebas PHPUnit y detección de escenarios sin cubrir |
 | SprintIQ | Análisis del SDLC: cuellos de botella, informes de sprint y deuda técnica |
 
-> **Estado:** Fase 3a de 10 (usuarios, roles y permisos). Ver [hoja de ruta](#hoja-de-ruta).
+> **Estado:** Fase 6 de 10 completada (análisis de código con IA). Ver [hoja de ruta](#hoja-de-ruta).
 
 ## Claude Code vs. API de Claude
 
 Dos usos distintos de IA, documentados por separado:
 
 - **Claude Code** → herramienta con la que se *construye* el proyecto. Registro por fase en [`docs/claude-code/`](docs/claude-code) y reglas en [`CLAUDE.md`](CLAUDE.md).
-- **API de Claude** → funcionalidad *dentro* de la aplicación (análisis de código, clasificación de errores, asistente). Llega en la Fase 6.
+- **API de Claude** → funcionalidad *dentro* de la aplicación (análisis de código, clasificación de errores, asistente). El adaptador está preparado, pero el proveedor activo es Groq para no generar gasto: ver el [ADR 0010](docs/adr/0010-proveedor-de-ia-groq-activo-claude-preparado.md).
 
 ## Arquitectura
 
@@ -39,7 +39,23 @@ Requisitos: Docker y Docker Compose.
 make build      # construye las imágenes
 make up         # levanta php, nginx, postgres, mongo, redis y rabbitmq
 make install    # composer install
+docker compose exec php php bin/console doctrine:mongodb:schema:create --index   # índices de MongoDB
 curl http://localhost:8080/health
+```
+
+Para entrar en la aplicación hace falta un usuario, y la web aún no tiene registro público. El primer usuario se crea desde la terminal (pide la contraseña de forma oculta; de 12 a 128 caracteres) y, si se indica `--organization`, queda como administrador de su primera organización:
+
+```bash
+docker compose exec php php bin/console app:user:create tu@correo.com --organization="Mi organización"
+```
+
+Después se entra en `http://localhost:8080/login`.
+
+La sincronización de repositorios es asíncrona: el servicio `worker` consume la cola de RabbitMQ y se levanta con el resto del entorno. Para arrancarlo o comprobarlo por separado:
+
+```bash
+docker compose up -d worker
+docker compose logs worker --tail 30
 ```
 
 Respuesta esperada:
@@ -69,10 +85,10 @@ Git Flow: `main` (producción), `develop` (integración) y `feature/*`, `release
 | --- | --- | --- | --- |
 | 1 | Configuración de Symfony, Docker y Git Flow | 3 | Hecha |
 | 2 | Arquitectura y bases de datos | 4 | Hecha |
-| 3 | Autenticación, usuarios y permisos | 4 | En curso (3a roles y permisos; 3b login) |
-| 4 | Dashboard con Twig | 4 | Pendiente |
-| 5 | Integración con repositorios Git | 5 | Pendiente |
-| 6 | Integración de inteligencia artificial | 7 | Pendiente |
+| 3 | Autenticación, usuarios y permisos | 4 | Hecha |
+| 4 | Dashboard con Twig | 4 | Hecha |
+| 5 | Integración con repositorios Git | 5 | Hecha |
+| 6 | Integración de inteligencia artificial | 7 | Hecha |
 | 7 | Gestión de errores y logs | 5 | Pendiente |
 | 8 | Generación de pruebas automatizadas | 6 | Pendiente |
 | 9 | Seguridad y revisiones OWASP | 4 | Pendiente |
