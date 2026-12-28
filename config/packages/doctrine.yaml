@@ -9,6 +9,7 @@ doctrine:
             organization_id: App\Organization\Infrastructure\Persistence\Doctrine\Type\OrganizationIdType
             membership_id: App\Organization\Infrastructure\Persistence\Doctrine\Type\MembershipIdType
             project_id: App\Project\Infrastructure\Persistence\Doctrine\Type\ProjectIdType
+            incident_id: App\Incident\Infrastructure\Persistence\Doctrine\Type\IncidentIdType
             user_id: App\Identity\Infrastructure\Persistence\Doctrine\Type\UserIdType
     orm:
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
@@ -30,6 +31,11 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Project/Infrastructure/Persistence/Doctrine/Mapping'
                 prefix: 'App\Project\Domain'
+            Incident:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Incident/Infrastructure/Persistence/Doctrine/Mapping'
+                prefix: 'App\Incident\Domain'
 
 when@test:
     doctrine:
