@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Project\Infrastructure\Http\Web;
 
+use App\Analysis\Application\GetQualitySummaryHandler;
+use App\Analysis\Application\GetQualitySummaryQuery;
 use App\Git\Application\GetRepositoryActivityHandler;
 use App\Git\Application\GetRepositoryActivityQuery;
 use App\Identity\Infrastructure\Security\CurrentActor;
@@ -17,8 +19,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Twig\Environment;
 
 /**
- * Compone el dashboard con tres lecturas independientes. La composición vive aquí, en Infrastructure,
- * para que `Project` no dependa de `Git` (ADR 0008 y ADR 0009).
+ * Compone el dashboard con cuatro lecturas independientes. La composición vive aquí, en Infrastructure,
+ * para que `Project` no dependa de `Git` ni de `Analysis` (ADR 0008 y ADR 0009).
  */
 #[Route(
     '/app/organizations/{organizationId}',
@@ -32,6 +34,7 @@ final readonly class OrganizationDashboardController
         private GetOrganizationDashboardHandler $dashboard,
         private ListProjectsHandler $projects,
         private GetRepositoryActivityHandler $repositoryActivity,
+        private GetQualitySummaryHandler $quality,
         private CurrentActor $actor,
         private Environment $twig,
     ) {
@@ -48,6 +51,7 @@ final readonly class OrganizationDashboardController
             'dashboard' => $dashboard,
             'projects' => ($this->projects)(new ListProjectsQuery($actorId, $organizationId)),
             'activity' => ($this->repositoryActivity)(new GetRepositoryActivityQuery($actorId, $organizationId)),
+            'quality' => ($this->quality)(new GetQualitySummaryQuery($actorId, $organizationId)),
         ]));
     }
 }

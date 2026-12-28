@@ -23,4 +23,9 @@ interface FileAnalyses
      * @return list<FileAnalysis> ordenados por ruta
      */
     public function ofProject(OrganizationId $organizationId, ProjectId $projectId): array;
+
+    /**
+     * @return list<FileAnalysis> de todos los proyectos de la organización, sin un orden garantizado
+     */
+    public function ofOrganization(OrganizationId $organizationId): array;
 }

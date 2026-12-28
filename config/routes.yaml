@@ -3,3 +3,10 @@ controllers:
         path: ../src/
         namespace: App
     type: attribute
+
+# La raíz no tiene página propia: lleva al inicio (y al login si no hay sesión).
+app_root:
+    path: /
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
+    defaults:
+        route: app_home
