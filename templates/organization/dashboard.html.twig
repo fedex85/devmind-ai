@@ -63,8 +63,23 @@
                     <p data-empty-code class="text-sm leading-relaxed text-ink-soft">Sincroniza el repositorio de un proyecto para ver aquí sus commits y ramas.</p>
                 {% endif %}
             </div>
+            <div data-stage="quality" class="flex flex-col gap-3.5 border-l border-t-4 border-l-line border-t-stage-quality bg-stage-quality-panel px-5 py-5">
+                <div class="flex items-center gap-2.5">
+                    <span class="size-3 rounded-full bg-stage-quality"></span>
+                    <h2 class="font-display text-[22px] font-semibold">Calidad</h2>
+                    <span class="ml-auto text-xs text-ok">activa</span>
+                </div>
+                {% if quality.hasData %}
+                    <dl class="grid grid-cols-3 gap-2">
+                        <div><dd data-value="score" class="text-[28px] font-semibold tabular-nums">{{ quality.averageScore }}<span class="text-sm font-normal text-ink-muted">/100</span></dd><dt class="text-[13px] text-ink-soft">nota media</dt></div>
+                        <div><dd data-value="files" class="text-[28px] font-semibold tabular-nums">{{ quality.analyzedFiles }}</dd><dt class="text-[13px] text-ink-soft">{{ quality.analyzedFiles == 1 ? 'archivo analizado' : 'archivos analizados' }}</dt></div>
+                        <div><dd data-value="high-findings" class="text-[28px] font-semibold tabular-nums">{{ quality.highFindings }}</dd><dt class="text-[13px] text-ink-soft">{{ quality.highFindings == 1 ? 'problema grave' : 'problemas graves' }}</dt></div>
+                    </dl>
+                {% else %}
+                    <p data-empty-quality class="text-sm leading-relaxed text-ink-soft">Todavía no hay archivos analizados. Abre un proyecto y entra en «Revisar la calidad del código».</p>
+                {% endif %}
+            </div>
             {% for stage in [
-                {title: 'Calidad', phase: 6, color: 'var(--color-stage-quality)', text: 'Revisión del código con IA: diseño, complejidad y deuda técnica.'},
                 {title: 'Pruebas', phase: 8, color: 'var(--color-stage-tests)', text: 'Cobertura de las pruebas y generación de las que faltan.'},
                 {title: 'Seguridad', phase: 9, color: 'var(--color-stage-security)', text: 'Dependencias vulnerables y secretos expuestos.'},
             ] %}
@@ -139,7 +154,7 @@
                                 <span class="break-all font-mono text-[13px] text-ink-muted">{{ project.repositoryUrl|replace({'https://github.com/': ''}) }}</span>
                                 <span class="ml-auto flex gap-1" aria-hidden="true">
                                     <span class="h-1.5 w-5 rounded-full" style="background: {{ statusStyles[statusKey].bar }}"></span>
-                                    <span class="h-1.5 w-5 rounded-full bg-line-strong"></span>
+                                    <span data-quality-bar="{{ project.id.value in quality.analyzedProjects ? 'on' : 'off' }}" class="h-1.5 w-5 rounded-full {{ project.id.value in quality.analyzedProjects ? 'bg-stage-quality' : 'bg-line-strong' }}"></span>
                                     <span class="h-1.5 w-5 rounded-full bg-line-strong"></span>
                                     <span class="h-1.5 w-5 rounded-full bg-line-strong"></span>
                                 </span>

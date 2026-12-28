@@ -32,3 +32,4 @@ El diseño elegido combina dos propuestas del canvas de diseño: una «sala de c
 - **Proyectos, Miembros y el detalle de proyecto** usan el mismo layout de organización.
 - **Horas:** las plantillas muestran `Europe/Madrid`, pero el gráfico de commits sigue agrupando por día UTC.
 - **Google Fonts por CDN** suma una familia más; la decisión sobre CSP sigue pendiente de la Fase 9.
+- **Actualización (fase 6e):** la etapa Calidad ya está activa. Muestra la nota media, los archivos analizados y los problemas graves con una cuarta lectura, `GetQualitySummaryHandler` (`Analysis`), compuesta también en el controlador.

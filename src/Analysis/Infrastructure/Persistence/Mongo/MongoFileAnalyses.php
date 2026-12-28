@@ -71,6 +71,13 @@ final readonly class MongoFileAnalyses implements FileAnalyses
         return array_map($this->toAnalysis(...), $documents);
     }
 
+    public function ofOrganization(OrganizationId $organizationId): array
+    {
+        $documents = $this->documentManager->getRepository(FileAnalysisDocument::class)->findBy(['organizationId' => $organizationId->value]);
+
+        return array_map($this->toAnalysis(...), $documents);
+    }
+
     private function findDocument(OrganizationId $organizationId, ProjectId $projectId, string $path): ?FileAnalysisDocument
     {
         return $this->documentManager->getRepository(FileAnalysisDocument::class)->findOneBy([
