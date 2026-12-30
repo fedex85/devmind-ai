@@ -228,12 +228,6 @@ final class ProjectQualityTest extends WebIntegrationTestCase
         return $this->csrfToken($this->qualityUrl($other, $project), $this->qualityUrl($other, $project).'/analyze');
     }
 
-    private function switchUser(string $email): void
-    {
-        $this->client->request('GET', '/logout');
-        $this->logIn($email);
-    }
-
     private function registerProject(OrganizationId $organizationId, string $name): ProjectId
     {
         $this->apiRequest('POST', '/organizations/'.$organizationId->value.'/projects', ['name' => $name, 'repositoryUrl' => 'https://github.com/acme/billing-api']);

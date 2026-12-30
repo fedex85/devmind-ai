@@ -100,6 +100,12 @@ abstract class WebIntegrationTestCase extends WebTestCase
         $this->client->submitForm('Entrar', ['_username' => $email, '_password' => $password]);
     }
 
+    protected function switchUser(string $email): void
+    {
+        $this->client->request('GET', '/logout');
+        $this->logIn($email);
+    }
+
     /**
      * Abre la página y devuelve el token CSRF del formulario que envía a `$formAction`.
      */
