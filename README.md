@@ -9,7 +9,7 @@ Plataforma para equipos de desarrollo que **audita código, gestiona errores, ge
 | TestForge AI | Generación de pruebas PHPUnit y detección de escenarios sin cubrir |
 | SprintIQ | Análisis del SDLC: cuellos de botella, informes de sprint y deuda técnica |
 
-> **Estado:** Fase 6 de 10 completada (análisis de código con IA). Ver [hoja de ruta](#hoja-de-ruta).
+> **Estado:** Fase 7 de 10 completada (gestión de errores y logs). Ver [hoja de ruta](#hoja-de-ruta).
 
 ## Claude Code vs. API de Claude
 
@@ -41,6 +41,8 @@ Requisitos: Docker y Docker Compose.
 make build      # construye las imágenes
 make up         # levanta php, nginx, postgres, mongo, redis y rabbitmq
 make install    # composer install
+docker compose exec php composer assets:build                                    # estilos y JavaScript
+docker compose exec php php bin/console doctrine:migrations:migrate              # tablas de PostgreSQL
 docker compose exec php php bin/console doctrine:mongodb:schema:create --index   # índices de MongoDB
 curl http://localhost:8081/health
 ```
@@ -52,6 +54,8 @@ docker compose exec php php bin/console app:user:create tu@correo.com --organiza
 ```
 
 Después se entra en `http://localhost:8081/login`.
+
+El análisis de código y las soluciones sugeridas necesitan una clave de IA. La de Groq es gratuita: crea `.env.local` con la línea `GROQ_API_KEY=tu_clave` y reinicia el trabajador con `docker compose restart worker`.
 
 La sincronización de repositorios es asíncrona: el servicio `worker` consume la cola de RabbitMQ y se levanta con el resto del entorno. Para arrancarlo o comprobarlo por separado:
 
@@ -65,6 +69,10 @@ Respuesta esperada de `/health`:
 ```json
 { "status": "up", "checks": { "mongo": { "status": "up", "detail": "" }, "php": …, "postgres": …, "rabbitmq": …, "redis": … } }
 ```
+
+### Actualizar desde una versión anterior
+
+Repite `make install` y los tres comandos que le siguen, y reinicia el trabajador con `docker compose restart worker`. Desde la 0.7.0 la web se abre en el puerto 8081 en lugar del 8080 (se cambia con `APP_PORT`).
 
 ## Recibir errores de otras aplicaciones
 
@@ -95,7 +103,7 @@ Git Flow: `main` (producción), `develop` (integración) y `feature/*`, `release
 | 4 | Dashboard con Twig | 4 | Hecha |
 | 5 | Integración con repositorios Git | 5 | Hecha |
 | 6 | Integración de inteligencia artificial | 7 | Hecha |
-| 7 | Gestión de errores y logs | 5 | Pendiente |
+| 7 | Gestión de errores y logs | 5 | Hecha |
 | 8 | Generación de pruebas automatizadas | 6 | Pendiente |
 | 9 | Seguridad y revisiones OWASP | 4 | Pendiente |
 | 10 | Testing, CI/CD y documentación | 5 | Pendiente |
