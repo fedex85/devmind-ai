@@ -30,6 +30,12 @@ final readonly class Fingerprint
         return self::of($report->exceptionClass, $report->message, $report->file);
     }
 
+    /** Recupera una huella ya calculada, por ejemplo la que guarda una incidencia. */
+    public static function fromHash(string $hash): self
+    {
+        return new self($hash);
+    }
+
     private static function normalize(string $text): string
     {
         $text = (string) preg_replace(

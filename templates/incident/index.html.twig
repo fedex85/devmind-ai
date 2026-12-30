@@ -1,0 +1,81 @@
+{% extends 'layout/organization.html.twig' %}
+
+{% set organization = organizationId %}
+{% set current = 'incidents' %}
+
+{% block title %}Incidencias · DevMind AI{% endblock %}
+
+{% block content %}
+    {% set listUrl = path('web_incidents_index', {organizationId: organizationId.value}) %}
+    {% set filtered = view.status or view.projectId %}
+
+    <div class="mx-auto flex max-w-5xl flex-col gap-6">
+        <div>
+            <h1 class="font-display text-3xl font-semibold tracking-tight">Incidencias</h1>
+            <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">Errores que envían tus aplicaciones. Los repetidos se agrupan en una sola incidencia.</p>
+        </div>
+
+        {% if view.incidents is not empty or filtered %}
+            <form method="get" action="{{ listUrl }}" aria-label="Filtros" class="flex flex-wrap items-end gap-4">
+                <div class="flex flex-col gap-1.5">
+                    <label for="status" class="text-xs text-ink-soft">Estado</label>
+                    <select id="status" name="status" class="rounded-md border border-line-strong bg-ground px-3 py-2 text-sm text-ink focus:outline-2 focus:outline-accent">
+                        <option value="">Todas</option>
+                        <option value="open" {{ view.status and view.status.value == 'open' ? 'selected' }}>Abiertas</option>
+                        <option value="resolved" {{ view.status and view.status.value == 'resolved' ? 'selected' }}>Resueltas</option>
+                    </select>
+                </div>
+                <div class="flex min-w-0 flex-col gap-1.5">
+                    <label for="project" class="text-xs text-ink-soft">Proyecto</label>
+                    <select id="project" name="project" class="max-w-64 rounded-md border border-line-strong bg-ground px-3 py-2 text-sm text-ink focus:outline-2 focus:outline-accent">
+                        <option value="">Todos</option>
+                        {% for project in view.projects %}
+                            <option value="{{ project.id.value }}" {{ view.projectId and view.projectId.value == project.id.value ? 'selected' }}>{{ project.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="rounded-md border border-line-strong px-4 py-2 text-sm font-medium text-ink hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Filtrar</button>
+                {% if filtered %}<a href="{{ listUrl }}" class="py-2 text-sm text-accent hover:underline">Quitar filtros</a>{% endif %}
+            </form>
+        {% endif %}
+
+        {% if view.incidents is not empty %}
+            <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-panel">
+                {% for incident in view.incidents %}
+                    {% set project = view.projects[incident.projectId.value] ?? null %}
+                    <li data-incident="{{ incident.id.value }}" class="flex flex-wrap items-start gap-x-5 gap-y-2 px-5 py-4">
+                        <div class="min-w-0 flex-[1_1_320px]">
+                            <a href="{{ path('web_incident_detail', {organizationId: organizationId.value, incidentId: incident.id.value}) }}" class="line-clamp-2 break-words text-[15px] font-medium text-ink hover:text-accent hover:underline">{{ incident.message ?: incident.exceptionClass }}</a>
+                            {% if incident.message %}<p class="mt-1 break-all font-mono text-xs text-ink-muted">{{ incident.exceptionClass }}</p>{% endif %}
+                            {% if project %}<p class="mt-1 text-xs text-ink-soft">{{ project.name }}</p>{% endif %}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            {{ include('incident/_severity.html.twig', {severity: incident.severity}, with_context = false) }}
+                            {{ include('incident/_status.html.twig', {status: incident.status}, with_context = false) }}
+                        </div>
+                        <p class="w-36 text-xs leading-relaxed text-ink-muted">
+                            <span class="text-ink">{{ incident.occurrences }}</span> {{ incident.occurrences == 1 ? 'vez' : 'veces' }}<br>
+                            <time datetime="{{ incident.lastSeenAt|date('c') }}">{{ incident.lastSeenAt|date('Y-m-d H:i') }}</time>
+                        </p>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if view.truncated %}
+                <p data-truncated class="text-sm text-ink-muted">Se muestran las primeras {{ view.incidents|length }} incidencias. Usa los filtros para ver el resto.</p>
+            {% endif %}
+        {% elseif filtered %}
+            <p data-no-results class="rounded-lg border border-dashed border-hairline px-6 py-8 text-sm text-ink-soft">Ninguna incidencia coincide con estos filtros.</p>
+        {% else %}
+            <div data-empty-state class="rounded-lg border border-dashed border-hairline px-6 py-8">
+                <p class="font-semibold">Todavía no se ha recibido ningún error.</p>
+                <p class="mt-2 text-sm text-ink-muted">
+                    {% if is_granted('ingest_keys.manage', organizationId) %}
+                        Abre un proyecto y entra en «Recibir errores» para generar su clave de envío.
+                    {% else %}
+                        Un administrador puede generar la clave de envío de un proyecto para empezar a recibirlos.
+                    {% endif %}
+                </p>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

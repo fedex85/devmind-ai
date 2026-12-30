@@ -1,0 +1,8 @@
+{# Gravedad de una incidencia. Variables: severity (Severity). #}
+{% set style = {
+    critical: {label: 'Crítica', classes: 'bg-danger-bg text-danger'},
+    high: {label: 'Alta', classes: 'bg-warn-bg text-warn'},
+    medium: {label: 'Media', classes: 'bg-panel-raised text-ink'},
+    low: {label: 'Baja', classes: 'bg-panel-raised text-ink-soft'},
+}[severity.value] %}
+<span data-severity="{{ severity.value }}" class="whitespace-nowrap rounded px-2 py-0.5 text-xs {{ style.classes }}">{{ style.label }}</span>

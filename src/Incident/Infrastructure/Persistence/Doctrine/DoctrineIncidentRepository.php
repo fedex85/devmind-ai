@@ -9,6 +9,7 @@ use App\Incident\Domain\Incident;
 use App\Incident\Domain\IncidentAlreadyExists;
 use App\Incident\Domain\IncidentId;
 use App\Incident\Domain\IncidentRepository;
+use App\Incident\Domain\IncidentStatus;
 use App\Organization\Domain\OrganizationId;
 use App\Project\Domain\ProjectId;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -38,6 +39,21 @@ final readonly class DoctrineIncidentRepository implements IncidentRepository
             'organizationId' => $organizationId,
             'id' => $id,
         ]);
+    }
+
+    public function ofOrganization(OrganizationId $organizationId, ?IncidentStatus $status, ?ProjectId $projectId, int $limit): array
+    {
+        $criteria = ['organizationId' => $organizationId];
+        if (null !== $status) {
+            $criteria['status'] = $status;
+        }
+        if (null !== $projectId) {
+            $criteria['projectId'] = $projectId;
+        }
+
+        // `open` va antes que `resolved` por orden alfabético; el id desempata para que el orden sea estable.
+        return $this->entityManager->getRepository(Incident::class)
+            ->findBy($criteria, ['status' => 'ASC', 'lastSeenAt' => 'DESC', 'id' => 'ASC'], $limit);
     }
 
     public function lockByFingerprint(OrganizationId $organizationId, ProjectId $projectId, Fingerprint $fingerprint): ?Incident

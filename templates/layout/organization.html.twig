@@ -1,6 +1,6 @@
 {#
   Estructura de las páginas de una organización: barra lateral con las secciones y las etapas del ciclo
-  de desarrollo, y el contenido a la derecha. Variables: organization (OrganizationId), current ('dashboard' | 'projects' | 'members')
+  de desarrollo, y el contenido a la derecha. Variables: organization (OrganizationId), current ('dashboard' | 'projects' | 'incidents' | 'members')
   y, si la página lo tiene, actorRole (Role).
 #}
 {% extends 'base.html.twig' %}
@@ -21,6 +21,7 @@
             {% set links = [
                 {key: 'dashboard', label: 'Resumen', href: path('web_organization_dashboard', {organizationId: organization.value}), show: true},
                 {key: 'projects', label: 'Proyectos', href: path('web_projects_index', {organizationId: organization.value}), show: true},
+                {key: 'incidents', label: 'Incidencias', href: path('web_incidents_index', {organizationId: organization.value}), show: true},
                 {key: 'members', label: 'Miembros', href: path('web_members_index', {organizationId: organization.value}), show: is_granted('members.manage', organization)},
             ] %}
             {% for link in links|filter(link => link.show) %}

@@ -1,0 +1,65 @@
+{% extends 'layout/organization.html.twig' %}
+
+{% set organization = organizationId %}
+{% set current = 'incidents' %}
+
+{% block title %}{{ view.incident.exceptionClass }} · DevMind AI{% endblock %}
+
+{% block content %}
+    {% set incident = view.incident %}
+    {% set resolved = incident.status.value == 'resolved' %}
+
+    <div class="mx-auto flex max-w-4xl flex-col gap-8">
+        <div>
+            <a href="{{ path('web_incidents_index', {organizationId: organizationId.value}) }}" class="text-[13px] text-ink-soft hover:text-ink">← Incidencias</a>
+            <h1 class="mt-1 break-all font-mono text-xl font-medium">{{ incident.exceptionClass }}</h1>
+            {% if incident.message %}<p class="mt-2 break-words text-[15px] leading-relaxed text-ink-soft">{{ incident.message }}</p>{% endif %}
+            {% if incident.file %}<p class="mt-2 break-all font-mono text-xs text-ink-muted">{{ incident.file }}{% if incident.line %}:{{ incident.line }}{% endif %}</p>{% endif %}
+        </div>
+
+        <section aria-label="Estado" class="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-panel px-5 py-4">
+            {{ include('incident/_severity.html.twig', {severity: incident.severity}, with_context = false) }}
+            {{ include('incident/_status.html.twig', {status: incident.status}, with_context = false) }}
+            {% if not resolved and is_granted('incidents.manage', organizationId) %}
+                <form method="post" action="{{ path('web_incident_resolve', {organizationId: organizationId.value, incidentId: incident.id.value}) }}" class="ml-auto">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('incident_resolve') }}">
+                    <button type="submit" class="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Marcar como resuelta</button>
+                </form>
+            {% endif %}
+            {% if resolved %}<p class="w-full text-xs text-ink-muted">Si el error vuelve a ocurrir, se abrirá de nuevo.</p>{% endif %}
+        </section>
+
+        <dl class="grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-4">
+            <div><dt class="text-xs text-ink-muted">Proyecto</dt><dd class="mt-1 break-words">{% if view.project %}<a href="{{ path('web_project_detail', {organizationId: organizationId.value, projectId: view.project.id.value}) }}" class="text-accent hover:underline">{{ view.project.name }}</a>{% else %}Ya no existe{% endif %}</dd></div>
+            <div><dt class="text-xs text-ink-muted">Repeticiones</dt><dd class="mt-1 tabular-nums">{{ incident.occurrences }}</dd></div>
+            <div><dt class="text-xs text-ink-muted">Primera vez</dt><dd class="mt-1"><time datetime="{{ incident.firstSeenAt|date('c') }}">{{ incident.firstSeenAt|date('Y-m-d H:i') }}</time></dd></div>
+            <div><dt class="text-xs text-ink-muted">Última vez</dt><dd class="mt-1"><time datetime="{{ incident.lastSeenAt|date('c') }}">{{ incident.lastSeenAt|date('Y-m-d H:i') }}</time></dd></div>
+        </dl>
+
+        <section aria-label="Últimas apariciones">
+            <h2 class="mb-3 text-base font-semibold">Últimas apariciones</h2>
+            {% if view.occurrences is empty %}
+                <p data-no-occurrences class="text-sm text-ink-muted">No se conserva el detalle de ninguna aparición.</p>
+            {% else %}
+                <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-panel">
+                    {% for occurrence in view.occurrences %}
+                        <li data-occurrence class="flex flex-col gap-2 px-5 py-4">
+                            <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+                                <time datetime="{{ occurrence.occurredAt|date('c') }}" class="font-mono">{{ occurrence.occurredAt|date('Y-m-d H:i:s') }}</time>
+                                {% if occurrence.environment %}<span>{{ occurrence.environment }}</span>{% endif %}
+                                <span>{{ occurrence.level.value }}</span>
+                            </p>
+                            <p class="break-words text-sm text-ink">{{ occurrence.message }}</p>
+                            {% if occurrence.trace %}
+                                <details {{ loop.first ? 'open' }}>
+                                    <summary class="cursor-pointer text-xs text-accent">Traza</summary>
+                                    <pre class="mt-2 max-h-96 overflow-auto rounded bg-ground px-3 py-2 font-mono text-xs leading-relaxed text-ink-soft">{{ occurrence.trace }}</pre>
+                                </details>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}
