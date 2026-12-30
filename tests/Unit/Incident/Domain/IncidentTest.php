@@ -82,6 +82,25 @@ final class IncidentTest extends TestCase
         self::assertEquals($first, $incident->resolvedAt());
     }
 
+    #[Test]
+    public function theResolutionNoteIsCleanedAndSurvivesAReopening(): void
+    {
+        $incident = $this->incident();
+
+        $incident->resolve(new \DateTimeImmutable('2026-12-28T12:00:00+00:00'), "  Se cambió password=hunter2\0 ".str_repeat('a', 2000));
+
+        self::assertStringStartsWith('Se cambió password=[oculto]', (string) $incident->resolution());
+        self::assertSame(1000, mb_strlen((string) $incident->resolution()));
+
+        $incident->registerOccurrence(ErrorReports::at('2026-12-28T13:00:00+00:00'), 2);
+        self::assertSame(IncidentStatus::Open, $incident->status());
+        self::assertNotNull($incident->resolution());
+
+        // Resolverla otra vez sin nota no borra la que había.
+        $incident->resolve(new \DateTimeImmutable('2026-12-28T14:00:00+00:00'), '   ');
+        self::assertNotNull($incident->resolution());
+    }
+
     private function incident(): Incident
     {
         $report = ErrorReports::at('2026-12-28T10:00:00+00:00');

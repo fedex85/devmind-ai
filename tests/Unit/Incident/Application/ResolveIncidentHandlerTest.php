@@ -46,6 +46,7 @@ final class ResolveIncidentHandlerTest extends TestCase
         $this->resolve($this->fixture->member($this->organizationId, Role::Developer), $this->organizationId);
 
         self::assertSame(IncidentStatus::Resolved, $this->incident->status());
+        self::assertSame('Se validó el pedido.', $this->incident->resolution());
     }
 
     #[Test]
@@ -68,7 +69,7 @@ final class ResolveIncidentHandlerTest extends TestCase
     private function resolve(UserId $actor, OrganizationId $organizationId): void
     {
         (new ResolveIncidentHandler($this->fixture->access(), $this->incidents, new FixedClock()))(
-            new ResolveIncidentCommand($actor->value, $organizationId->value, $this->incident->id()->value),
+            new ResolveIncidentCommand($actor->value, $organizationId->value, $this->incident->id()->value, 'Se validó el pedido.'),
         );
     }
 }

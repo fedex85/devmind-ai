@@ -18,6 +18,8 @@ Dos usos distintos de IA, documentados por separado:
 - **Claude Code** → herramienta con la que se *construye* el proyecto. Registro por fase en [`docs/claude-code/`](docs/claude-code) y reglas en [`CLAUDE.md`](CLAUDE.md).
 - **API de Claude** → funcionalidad *dentro* de la aplicación (análisis de código, clasificación de errores, asistente). El adaptador está preparado, pero el proveedor activo es Groq para no generar gasto: ver el [ADR 0010](docs/adr/0010-proveedor-de-ia-groq-activo-claude-preparado.md).
 
+> **Plan gratuito y plan de pago.** Con Groq gratuito se puede probar todo, pero con límites: archivos pequeños, analizados de uno en uno y pocas peticiones al día. Para sacarle partido en un equipo hace falta una IA de pago, que se activa poniendo su clave (`AI_PROVIDER=claude` y `CLAUDE_API_KEY` en `.env.local`).
+
 ## Arquitectura
 
 Hexagonal con DDD ligero. Cada módulo se organiza en tres capas y la dependencia solo apunta hacia dentro; la regla se verifica con un test ([`tests/Architecture`](tests/Architecture)) que falla en el CI si alguien la rompe.

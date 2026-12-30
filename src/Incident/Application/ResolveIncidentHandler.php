@@ -34,7 +34,7 @@ final readonly class ResolveIncidentHandler
         $this->access->assertCan($organizationId, UserId::fromString($command->actorId), Permission::ManageIncidents);
 
         $incident = $this->incidents->ofId($organizationId, IncidentId::fromString($command->incidentId)) ?? throw IncidentNotFound::create();
-        $incident->resolve($this->clock->now());
+        $incident->resolve($this->clock->now(), $command->resolution);
 
         $this->incidents->save($incident);
     }

@@ -35,7 +35,12 @@ final readonly class ResolveIncidentFormController
     {
         $this->csrf->assertValid($request, 'incident_resolve');
 
-        ($this->resolve)(new ResolveIncidentCommand($this->actor->id()->value, $organizationId, $incidentId));
+        ($this->resolve)(new ResolveIncidentCommand(
+            $this->actor->id()->value,
+            $organizationId,
+            $incidentId,
+            $request->request->getString('resolution'),
+        ));
 
         return new RedirectResponse(
             $this->urls->generate('web_incident_detail', ['organizationId' => $organizationId, 'incidentId' => $incidentId]),

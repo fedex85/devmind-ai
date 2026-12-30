@@ -7,6 +7,7 @@
         <indexes>
             <!-- La lista de una organización: abiertas primero y por última aparición. -->
             <index name="idx_incidents_organization_status" columns="organization_id,status,last_seen_at"/>
+            <index name="idx_incidents_organization_class" columns="organization_id,exception_class"/>
         </indexes>
         <unique-constraints>
             <unique-constraint name="uniq_incidents_fingerprint" columns="organization_id,project_id,fingerprint"/>
@@ -28,5 +29,6 @@
         <field name="firstSeenAt" type="datetime_immutable" column="first_seen_at"/>
         <field name="lastSeenAt" type="datetime_immutable" column="last_seen_at"/>
         <field name="resolvedAt" type="datetime_immutable" column="resolved_at" nullable="true"/>
+        <field name="resolution" type="string" length="1000" nullable="true"/>
     </entity>
 </doctrine-mapping>

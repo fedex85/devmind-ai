@@ -34,3 +34,8 @@ No hay que confundirla con **Claude Code**, la herramienta con la que se desarro
 ## Evolución prevista
 
 Quien use la aplicación podrá poner su propia clave de Claude. Hoy se hace por instalación, con variables de entorno: vale para una empresa que despliega su propia copia. Que cada organización ponga la suya desde la web queda para más adelante, porque exige guardar la clave cifrada en PostgreSQL, un permiso de administrador y elegir el proveedor por organización, no de forma global.
+
+## Actualización (fase 7d)
+
+- **La conexión con la IA pasa a `Shared`.** El puerto `LanguageModel` recibe instrucciones y un esquema y devuelve JSON; `GroqLanguageModel` y `ClaudeLanguageModel` lo implementan y `LanguageModelFactory` elige según `AI_PROVIDER`. `CodeAnalyzer` (análisis) y `SolutionAdvisor` (sugerencias) lo usan sin repetir el protocolo de cada proveedor.
+- **Para sacarle partido de verdad hace falta una IA de pago.** El plan gratuito sirve para desarrollar, probar y hacer demostraciones, pero sus límites obligan a analizar archivos pequeños, de uno en uno y bajo demanda, y a cortar las trazas largas. Un uso diario en equipo, o la revisión de pull requests completos prevista después de la Fase 7, necesita una cuenta de pago: basta con `AI_PROVIDER=claude` y una clave, previa prueba contra la API real.

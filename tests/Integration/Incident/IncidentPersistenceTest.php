@@ -100,6 +100,34 @@ final class IncidentPersistenceTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function findsTheSolvedIncidentsOfTheSameKindThatExplainHow(): void
+    {
+        $repository = new DoctrineIncidentRepository($this->entityManager);
+        $save = function (string $message, ?string $resolution, bool $resolved = true, ?OrganizationId $organizationId = null) use ($repository): Incident {
+            $report = ErrorReports::at('2026-12-28T10:00:00+00:00', message: $message);
+            $incident = Incident::open(IncidentId::generate(), $organizationId ?? $this->organizationId, $this->projectId, Fingerprint::ofReport($report), $report, 1);
+            if ($resolved) {
+                $incident->resolve(new \DateTimeImmutable('2026-12-28T12:00:00+00:00'), $resolution);
+            }
+            $repository->save($incident);
+
+            return $incident;
+        };
+        $incident = $save('La que se investiga', 'Su propia nota no cuenta');
+        $solved = $save('Con nota', 'Se añadió una validación.');
+        $save('Sin nota', null);
+        $save('Abierta', null, resolved: false);
+        $save('De otra organización', 'Secreto ajeno', organizationId: OrganizationId::generate());
+
+        $found = $repository->solvedLike($incident, 3);
+
+        self::assertCount(1, $found);
+        self::assertTrue($found[0]->id()->equals($solved->id()));
+        self::assertSame('Se añadió una validación.', $found[0]->resolution());
+        self::assertSame([], $repository->solvedLike($incident, 0));
+    }
+
+    #[Test]
     public function twoEqualIncidentsAtOnceAreReportedAsADomainError(): void
     {
         $repository = new DoctrineIncidentRepository($this->entityManager);

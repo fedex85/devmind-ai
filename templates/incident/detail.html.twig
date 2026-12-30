@@ -8,6 +8,8 @@
 {% block content %}
     {% set incident = view.incident %}
     {% set resolved = incident.status.value == 'resolved' %}
+    {% set canManage = is_granted('incidents.manage', organizationId) %}
+    {% set routeParams = {organizationId: organizationId.value, incidentId: incident.id.value} %}
 
     <div class="mx-auto flex max-w-4xl flex-col gap-8">
         <div>
@@ -20,11 +22,11 @@
         <section aria-label="Estado" class="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-panel px-5 py-4">
             {{ include('incident/_severity.html.twig', {severity: incident.severity}, with_context = false) }}
             {{ include('incident/_status.html.twig', {status: incident.status}, with_context = false) }}
-            {% if not resolved and is_granted('incidents.manage', organizationId) %}
-                <form method="post" action="{{ path('web_incident_resolve', {organizationId: organizationId.value, incidentId: incident.id.value}) }}" class="ml-auto">
-                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('incident_resolve') }}">
-                    <button type="submit" class="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Marcar como resuelta</button>
-                </form>
+            {% if incident.resolution %}
+                <div data-resolution class="w-full text-sm">
+                    <p class="text-xs text-ink-muted">{{ resolved ? 'Cómo se resolvió' : 'Cómo se resolvió la última vez, antes de reabrirse' }}</p>
+                    <p class="mt-1 whitespace-pre-line break-words leading-relaxed text-ink">{{ incident.resolution }}</p>
+                </div>
             {% endif %}
             {% if resolved %}<p class="w-full text-xs text-ink-muted">Si el error vuelve a ocurrir, se abrirá de nuevo.</p>{% endif %}
         </section>
@@ -35,6 +37,74 @@
             <div><dt class="text-xs text-ink-muted">Primera vez</dt><dd class="mt-1"><time datetime="{{ incident.firstSeenAt|date('c') }}">{{ incident.firstSeenAt|date('Y-m-d H:i') }}</time></dd></div>
             <div><dt class="text-xs text-ink-muted">Última vez</dt><dd class="mt-1"><time datetime="{{ incident.lastSeenAt|date('c') }}">{{ incident.lastSeenAt|date('Y-m-d H:i') }}</time></dd></div>
         </dl>
+
+        <section aria-label="Solución sugerida" class="flex flex-col gap-4 rounded-lg border border-line bg-panel px-5 py-5">
+            <div class="flex flex-wrap items-center gap-4">
+                <h2 class="text-base font-semibold">Solución sugerida</h2>
+                {% if canManage %}
+                    <form method="post" action="{{ path('web_incident_suggestion', routeParams) }}" class="ml-auto">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('incident_suggestion') }}">
+                        <button type="submit" {{ view.suggestionInProgress ? 'disabled' }} class="rounded-md border border-accent px-4 py-2 text-sm font-semibold text-accent hover:bg-accent hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">{{ view.suggestion ? 'Pedir otra sugerencia' : 'Sugerir solución' }}</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            {% if view.suggestionInProgress %}
+                <p data-suggestion-pending class="text-sm text-ink-muted">La IA está preparando la sugerencia. Recarga la página en unos segundos.</p>
+            {% elseif view.suggestion and view.suggestion.error %}
+                <p role="alert" data-suggestion-error class="rounded-md border border-accent-line bg-warn-bg px-4 py-3 text-sm text-warn">{{ view.suggestion.error }}</p>
+            {% elseif view.suggestion and view.suggestion.status.value == 'pending' %}
+                <p data-suggestion-stale class="text-sm text-warn">La sugerencia está tardando más de lo normal.{% if canManage %} Puedes volver a pedirla.{% endif %}</p>
+            {% elseif not view.suggestion %}
+                <p class="text-sm leading-relaxed text-ink-soft">
+                    {% if canManage %}
+                        Una IA propondrá una causa probable y unos pasos, teniendo en cuenta cómo resolvisteis errores parecidos. El error y su traza se envían a un servicio externo, sin los datos sensibles que se reconocen.
+                    {% else %}
+                        Un administrador o un developer puede pedir una sugerencia.
+                    {% endif %}
+                </p>
+            {% endif %}
+
+            {% if view.suggestion and view.suggestion.suggestion %}
+                {% set suggestion = view.suggestion.suggestion %}
+                <div data-suggestion class="flex flex-col gap-4">
+                    {% if view.suggestion.status.value != 'completed' %}<p class="text-xs text-ink-muted">Se muestra la última sugerencia correcta.</p>{% endif %}
+                    <div>
+                        <h3 class="text-sm font-medium text-ink-soft">Causa probable</h3>
+                        <p class="mt-1 whitespace-pre-line break-words text-[15px] leading-relaxed">{{ suggestion.probableCause }}</p>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-medium text-ink-soft">Pasos</h3>
+                        <ol class="mt-1 flex list-decimal flex-col gap-2 pl-5 text-[15px] leading-relaxed">
+                            {% for step in suggestion.steps %}<li class="whitespace-pre-line break-words">{{ step }}</li>{% endfor %}
+                        </ol>
+                    </div>
+                    {% if view.similarIncidents is not empty %}
+                        <div>
+                            <h3 class="text-sm font-medium text-ink-soft">Errores parecidos que se consultaron</h3>
+                            <ul class="mt-1 flex flex-col gap-1 text-sm">
+                                {% for similar in view.similarIncidents %}
+                                    <li><a href="{{ path('web_incident_detail', {organizationId: organizationId.value, incidentId: similar.id.value}) }}" class="line-clamp-1 break-all text-accent hover:underline">{{ similar.message ?: similar.exceptionClass }}</a></li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                    <p class="text-xs text-ink-muted">Generado por IA ({{ view.suggestion.model }}). Puede equivocarse: confirma la causa antes de cambiar el código.</p>
+                </div>
+            {% endif %}
+        </section>
+
+        {% if not resolved and canManage %}
+            <section aria-label="Resolver" class="rounded-lg border border-line bg-panel px-5 py-5">
+                <form method="post" action="{{ path('web_incident_resolve', routeParams) }}" class="flex flex-col gap-3">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('incident_resolve') }}">
+                    <label for="resolution" class="text-base font-semibold">¿Cómo se resolvió?</label>
+                    <textarea id="resolution" name="resolution" rows="3" maxlength="1000" aria-describedby="resolution-help" class="rounded-md border border-line-strong bg-ground px-3 py-2.5 text-sm leading-relaxed text-ink focus:outline-2 focus:outline-accent"></textarea>
+                    <p id="resolution-help" class="text-xs text-ink-muted">Opcional, pero ayuda: las sugerencias futuras de errores parecidos tendrán en cuenta esta nota.</p>
+                    <button type="submit" class="self-start rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Marcar como resuelta</button>
+                </form>
+            </section>
+        {% endif %}
 
         <section aria-label="Últimas apariciones">
             <h2 class="mb-3 text-base font-semibold">Últimas apariciones</h2>

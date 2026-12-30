@@ -48,6 +48,20 @@ final class InMemoryIncidentRepository implements IncidentRepository
         return \array_slice($found, 0, max(0, $limit));
     }
 
+    public function solvedLike(Incident $incident, int $limit): array
+    {
+        $found = array_values(array_filter(
+            $this->incidents,
+            static fn (Incident $i): bool => $i->organizationId()->equals($incident->organizationId())
+                && !$i->id()->equals($incident->id())
+                && IncidentStatus::Resolved === $i->status()
+                && null !== $i->resolution()
+                && $i->exceptionClass() === $incident->exceptionClass(),
+        ));
+
+        return \array_slice($found, 0, max(0, $limit));
+    }
+
     public function lockByFingerprint(OrganizationId $organizationId, ProjectId $projectId, Fingerprint $fingerprint): ?Incident
     {
         foreach ($this->incidents as $incident) {
