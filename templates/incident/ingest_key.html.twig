@@ -1,0 +1,76 @@
+{% extends 'layout/organization.html.twig' %}
+
+{% set organization = organizationId %}
+{% set current = 'projects' %}
+
+{% block title %}Recibir errores de {{ view.project.name }} · DevMind AI{% endblock %}
+
+{% block content %}
+    {% set routeParams = {organizationId: organizationId.value, projectId: view.project.id.value} %}
+
+    <div class="mx-auto flex max-w-4xl flex-col gap-8">
+        <div>
+            <a href="{{ path('web_project_detail', routeParams) }}" class="text-[13px] text-ink-soft hover:text-ink">← {{ view.project.name }}</a>
+            <h1 class="font-display text-3xl font-semibold tracking-tight">Recibir errores</h1>
+            <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
+                Con una clave de envío, tu aplicación puede mandar sus errores a este proyecto. La clave solo sirve para enviar: no da acceso a ningún dato.
+            </p>
+        </div>
+
+        {% if secret %}
+            <section aria-label="Clave nueva" class="flex flex-col gap-3 rounded-lg border border-accent-line bg-warn-bg px-5 py-4">
+                <h2 class="text-base font-semibold text-warn">Copia la clave ahora</h2>
+                <p class="text-sm text-warn">No se volverá a mostrar. Si la pierdes, genera otra. No recargues esta página: se generaría una clave distinta.</p>
+                <code data-secret class="select-all break-all rounded bg-ground px-3 py-2 font-mono text-[13px] text-ink">{{ secret }}</code>
+            </section>
+        {% endif %}
+
+        <section aria-label="Clave de envío" class="flex flex-wrap items-center gap-4 rounded-lg border border-line bg-panel px-5 py-4">
+            {% if view.key %}
+                <p class="text-sm text-ink">
+                    Clave activa terminada en <span data-key-hint class="font-mono">{{ view.key.hint }}</span>, generada el
+                    <time datetime="{{ view.key.issuedAt|date('c') }}">{{ view.key.issuedAt|date('Y-m-d H:i') }}</time>.
+                </p>
+            {% else %}
+                <p data-no-key class="text-sm text-ink-soft">Este proyecto todavía no tiene clave de envío.</p>
+            {% endif %}
+
+            <div class="ml-auto flex flex-wrap gap-3">
+                <form method="post" action="{{ path('web_ingest_key_issue', routeParams) }}" data-turbo="false">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('ingest_key') }}">
+                    <button type="submit" class="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ view.key ? 'Generar otra clave' : 'Generar clave' }}</button>
+                </form>
+                {% if view.key %}
+                    <form method="post" action="{{ path('web_ingest_key_revoke', routeParams) }}" data-turbo-confirm="La aplicación dejará de poder enviar errores. ¿Revocar la clave?">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('ingest_key') }}">
+                        <button type="submit" class="rounded-md border border-danger-line px-4 py-2 text-sm font-semibold text-danger hover:bg-danger-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Revocar</button>
+                    </form>
+                {% endif %}
+            </div>
+            {% if view.key %}
+                <p class="w-full text-xs text-ink-muted">Al generar otra clave o revocarla, la actual deja de funcionar al momento.</p>
+            {% endif %}
+        </section>
+
+        <section aria-label="Cómo enviar un error" class="flex flex-col gap-3">
+            <h2 class="text-base font-semibold">Cómo enviar un error</h2>
+            <pre class="overflow-x-auto rounded-lg border border-line bg-panel px-5 py-4 font-mono text-[13px] leading-relaxed text-ink-soft">POST {{ url('api_errors_receive') }}
+Authorization: Bearer TU_CLAVE
+Content-Type: application/json
+
+{
+  "level": "error",
+  "class": "App\\OrderNotFound",
+  "message": "Pedido 42 no encontrado",
+  "file": "src/Order.php",
+  "line": 12,
+  "trace": "#0 src/Order.php(12): …",
+  "environment": "production"
+}</pre>
+            <p class="max-w-2xl text-sm leading-relaxed text-ink-soft">
+                Solo «class» y «message» son obligatorios. Se admiten 120 errores por minuto y 64 KB por envío.
+                Las contraseñas, tokens y correos que se reconocen en el texto se ocultan antes de guardarlo.
+            </p>
+        </section>
+    </div>
+{% endblock %}

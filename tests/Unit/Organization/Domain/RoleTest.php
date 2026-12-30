@@ -24,6 +24,7 @@ final class RoleTest extends TestCase
 
         yield 'admin lanza analisis' => [Role::Admin, Permission::RunAnalysis, true];
         yield 'admin gestiona incidencias' => [Role::Admin, Permission::ManageIncidents, true];
+        yield 'admin gestiona claves de envio' => [Role::Admin, Permission::ManageIngestKeys, true];
 
         yield 'desarrollador ve proyectos' => [Role::Developer, Permission::ViewProjects, true];
         yield 'desarrollador registra proyectos' => [Role::Developer, Permission::RegisterProject, true];
@@ -32,6 +33,7 @@ final class RoleTest extends TestCase
 
         yield 'desarrollador lanza analisis' => [Role::Developer, Permission::RunAnalysis, true];
         yield 'desarrollador gestiona incidencias' => [Role::Developer, Permission::ManageIncidents, true];
+        yield 'desarrollador NO gestiona claves de envio' => [Role::Developer, Permission::ManageIngestKeys, false];
 
         yield 'lector ve proyectos' => [Role::Viewer, Permission::ViewProjects, true];
         yield 'lector NO registra proyectos' => [Role::Viewer, Permission::RegisterProject, false];
@@ -39,6 +41,7 @@ final class RoleTest extends TestCase
         yield 'lector NO sincroniza repositorios' => [Role::Viewer, Permission::SyncRepositories, false];
         yield 'lector NO lanza analisis' => [Role::Viewer, Permission::RunAnalysis, false];
         yield 'lector NO gestiona incidencias' => [Role::Viewer, Permission::ManageIncidents, false];
+        yield 'lector NO gestiona claves de envio' => [Role::Viewer, Permission::ManageIngestKeys, false];
     }
 
     #[Test]

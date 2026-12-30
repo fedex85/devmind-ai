@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Incident\Domain\IngestKey" table="ingest_keys">
+        <unique-constraints>
+            <!-- Una clave activa por proyecto. -->
+            <unique-constraint name="uniq_ingest_keys_project" columns="organization_id,project_id"/>
+            <unique-constraint name="uniq_ingest_keys_hash" columns="hash"/>
+        </unique-constraints>
+
+        <id name="id" type="ingest_key_id" column="id">
+            <generator strategy="NONE"/>
+        </id>
+        <field name="organizationId" type="organization_id" column="organization_id"/>
+        <field name="projectId" type="project_id" column="project_id"/>
+        <field name="hash" type="string" length="64"/>
+        <field name="hint" type="string" length="4"/>
+        <field name="issuedAt" type="datetime_immutable" column="issued_at"/>
+    </entity>
+</doctrine-mapping>

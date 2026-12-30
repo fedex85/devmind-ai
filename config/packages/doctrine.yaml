@@ -10,6 +10,7 @@ doctrine:
             membership_id: App\Organization\Infrastructure\Persistence\Doctrine\Type\MembershipIdType
             project_id: App\Project\Infrastructure\Persistence\Doctrine\Type\ProjectIdType
             incident_id: App\Incident\Infrastructure\Persistence\Doctrine\Type\IncidentIdType
+            ingest_key_id: App\Incident\Infrastructure\Persistence\Doctrine\Type\IngestKeyIdType
             user_id: App\Identity\Infrastructure\Persistence\Doctrine\Type\UserIdType
     orm:
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
