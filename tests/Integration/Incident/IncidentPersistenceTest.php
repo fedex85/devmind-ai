@@ -69,6 +69,37 @@ final class IncidentPersistenceTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function listsTheOpenIncidentsFirstAndThenByLastOccurrence(): void
+    {
+        $repository = new DoctrineIncidentRepository($this->entityManager);
+        $save = function (string $occurredAt, string $message, ?ProjectId $projectId = null, bool $resolved = false) use ($repository): string {
+            $report = ErrorReports::at($occurredAt, message: $message);
+            $incident = Incident::open(IncidentId::generate(), $this->organizationId, $projectId ?? $this->projectId, Fingerprint::ofReport($report), $report, 1);
+            if ($resolved) {
+                $incident->resolve(new \DateTimeImmutable('2026-12-29T10:00:00+00:00'));
+            }
+            $repository->save($incident);
+
+            return $incident->id()->value;
+        };
+        $otherProject = ProjectId::generate();
+        $old = $save('2026-12-28T08:00:00+00:00', 'Antigua');
+        $resolved = $save('2026-12-28T12:00:00+00:00', 'Resuelta', resolved: true);
+        $recent = $save('2026-12-28T10:00:00+00:00', 'Reciente', $otherProject);
+        $this->entityManager->clear();
+        $ids = fn (?IncidentStatus $status = null, ?ProjectId $projectId = null, int $limit = 10): array => array_map(
+            static fn (Incident $incident): string => $incident->id()->value,
+            $repository->ofOrganization($this->organizationId, $status, $projectId, $limit),
+        );
+
+        self::assertSame([$recent, $old, $resolved], $ids());
+        self::assertSame([$recent], $ids(limit: 1));
+        self::assertSame([$resolved], $ids(IncidentStatus::Resolved));
+        self::assertSame([$recent], $ids(projectId: $otherProject));
+        self::assertSame([], $repository->ofOrganization(OrganizationId::generate(), null, null, 10));
+    }
+
+    #[Test]
     public function twoEqualIncidentsAtOnceAreReportedAsADomainError(): void
     {
         $repository = new DoctrineIncidentRepository($this->entityManager);
