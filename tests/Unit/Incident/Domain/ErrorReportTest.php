@@ -53,6 +53,14 @@ final class ErrorReportTest extends TestCase
     }
 
     #[Test]
+    public function aLineThatCannotBeStoredIsDropped(): void
+    {
+        self::assertSame(3, $this->report()->line);
+        self::assertNull($this->report(line: 0)->line);
+        self::assertNull($this->report(line: 3_000_000_000)->line);
+    }
+
+    #[Test]
     public function anUnknownLevelIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -68,8 +76,8 @@ final class ErrorReportTest extends TestCase
         $this->report(class: '  ');
     }
 
-    private function report(string $level = 'error', string $class = 'App\E', string $message = 'Falla', string $trace = ''): ErrorReport
+    private function report(string $level = 'error', string $class = 'App\E', string $message = 'Falla', string $trace = '', int $line = 3): ErrorReport
     {
-        return ErrorReport::create(EventId::generate(), $level, $class, $message, 'src/A.php', 3, $trace, 'prod', new \DateTimeImmutable('2026-12-28T10:00:00+01:00'));
+        return ErrorReport::create(EventId::generate(), $level, $class, $message, 'src/A.php', $line, $trace, 'prod', new \DateTimeImmutable('2026-12-28T10:00:00+01:00'));
     }
 }
