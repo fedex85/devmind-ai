@@ -9,7 +9,6 @@ use App\Git\Domain\BranchKind;
 use App\Git\Domain\CommitSummary;
 use App\Git\Domain\RepositoryReader;
 use App\Git\Domain\RepositoryRef;
-use App\Git\Domain\RepositoryUnavailable;
 use App\Git\Domain\Tag;
 
 /**
@@ -30,9 +29,9 @@ final readonly class GitHubRepositoryReader implements RepositoryReader
     {
         return array_map(
             static fn (array $item): Branch => new Branch(
-                self::string($item, 'name'),
-                BranchKind::classify(self::string($item, 'name')),
-                self::string(self::map($item, 'commit'), 'sha'),
+                GitHubJson::string($item, 'name'),
+                BranchKind::classify(GitHubJson::string($item, 'name')),
+                GitHubJson::string(GitHubJson::map($item, 'commit'), 'sha'),
             ),
             $this->list($ref, 'branches', self::PER_PAGE_MAX),
         );
@@ -42,8 +41,8 @@ final readonly class GitHubRepositoryReader implements RepositoryReader
     {
         return array_map(
             static fn (array $item): Tag => new Tag(
-                self::string($item, 'name'),
-                self::string(self::map($item, 'commit'), 'sha'),
+                GitHubJson::string($item, 'name'),
+                GitHubJson::string(GitHubJson::map($item, 'commit'), 'sha'),
             ),
             $this->list($ref, 'tags', self::PER_PAGE_MAX),
         );
@@ -57,15 +56,15 @@ final readonly class GitHubRepositoryReader implements RepositoryReader
 
         return array_map(
             static function (array $item): CommitSummary {
-                $commit = self::map($item, 'commit');
+                $commit = GitHubJson::map($item, 'commit');
                 $author = $commit['author'] ?? null;
                 $authorName = \is_array($author) && \is_string($author['name'] ?? null) ? $author['name'] : '';
 
                 return new CommitSummary(
-                    self::string($item, 'sha'),
+                    GitHubJson::string($item, 'sha'),
                     $authorName,
-                    self::firstLine(self::string($commit, 'message')),
-                    self::date(self::string(self::map($commit, 'committer'), 'date')),
+                    self::firstLine(GitHubJson::string($commit, 'message')),
+                    GitHubJson::date(GitHubJson::string(GitHubJson::map($commit, 'committer'), 'date')),
                 );
             },
             $this->list($ref, 'commits', min($limit, self::PER_PAGE_MAX)),
@@ -77,62 +76,11 @@ final readonly class GitHubRepositoryReader implements RepositoryReader
      */
     private function list(RepositoryRef $ref, string $resource, int $perPage): array
     {
-        $items = $this->api->get($ref, $resource, ['per_page' => $perPage], emptyOnConflict: 'commits' === $resource);
-
-        if (!array_is_list($items)) {
-            throw RepositoryUnavailable::create();
-        }
-
-        foreach ($items as $item) {
-            if (!\is_array($item)) {
-                throw RepositoryUnavailable::create();
-            }
-        }
-
-        /** @var list<array<string, mixed>> $items */
-        return $items;
-    }
-
-    /**
-     * @param array<string, mixed> $data
-     */
-    private static function string(array $data, string $key): string
-    {
-        $value = $data[$key] ?? null;
-
-        return \is_string($value) ? $value : throw RepositoryUnavailable::create();
-    }
-
-    /**
-     * @param array<string, mixed> $data
-     *
-     * @return array<string, mixed>
-     */
-    private static function map(array $data, string $key): array
-    {
-        $value = $data[$key] ?? null;
-
-        if (!\is_array($value)) {
-            throw RepositoryUnavailable::create();
-        }
-
-        /** @var array<string, mixed> $value */
-        return $value;
-    }
-
-    private static function date(string $value): \DateTimeImmutable
-    {
-        try {
-            return new \DateTimeImmutable($value);
-        } catch (\Exception) {
-            throw RepositoryUnavailable::create();
-        }
+        return GitHubJson::objects($this->api->get($ref, $resource, ['per_page' => $perPage], emptyOnConflict: 'commits' === $resource));
     }
 
     private static function firstLine(string $message): string
     {
-        $line = trim(explode("\n", $message)[0]);
-
-        return mb_substr($line, 0, self::MESSAGE_MAX_LENGTH);
+        return mb_substr(trim(explode("\n", $message)[0]), 0, self::MESSAGE_MAX_LENGTH);
     }
 }
