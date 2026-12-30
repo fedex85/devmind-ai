@@ -17,6 +17,8 @@ use App\Incident\Domain\Incident;
 use App\Incident\Domain\IncidentId;
 use App\Incident\Domain\IncidentNotFound;
 use App\Incident\Domain\IncidentStatus;
+use App\Incident\Domain\SolutionSuggestion;
+use App\Incident\Domain\Suggestion;
 use App\Organization\Domain\AccessDenied;
 use App\Organization\Domain\OrganizationId;
 use App\Organization\Domain\Role;
@@ -24,9 +26,11 @@ use App\Project\Domain\Project;
 use App\Project\Domain\ProjectId;
 use App\Tests\Support\AccessFixture;
 use App\Tests\Support\ErrorReports;
+use App\Tests\Support\FixedClock;
 use App\Tests\Support\InMemoryErrorOccurrences;
 use App\Tests\Support\InMemoryIncidentRepository;
 use App\Tests\Support\InMemoryProjectRepository;
+use App\Tests\Support\InMemorySolutionSuggestions;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -36,6 +40,7 @@ final class IncidentQueriesTest extends TestCase
     private InMemoryProjectRepository $projects;
     private InMemoryIncidentRepository $incidents;
     private InMemoryErrorOccurrences $occurrences;
+    private InMemorySolutionSuggestions $suggestions;
     private OrganizationId $organizationId;
     private Project $billing;
     private Project $worker;
@@ -46,6 +51,7 @@ final class IncidentQueriesTest extends TestCase
         $this->projects = new InMemoryProjectRepository();
         $this->incidents = new InMemoryIncidentRepository();
         $this->occurrences = new InMemoryErrorOccurrences();
+        $this->suggestions = new InMemorySolutionSuggestions();
         $this->organizationId = $this->fixture->organization();
         $this->billing = $this->project('billing-api');
         $this->worker = $this->project('worker');
@@ -126,6 +132,28 @@ final class IncidentQueriesTest extends TestCase
         self::assertSame($incident, $view->incident);
         self::assertSame('billing-api', $view->project?->name());
         self::assertSame([$second, $first], $view->occurrences);
+        self::assertNull($view->suggestion);
+        self::assertFalse($view->suggestionInProgress);
+    }
+
+    #[Test]
+    public function theDetailShowsTheSuggestionAndTheIncidentsItWasBasedOn(): void
+    {
+        $incident = $this->incident($this->billing, ErrorReports::at('2026-12-28T08:00:00+00:00'));
+        $solved = $this->incident($this->worker, ErrorReports::at('2026-12-27T08:00:00+00:00', message: 'Parecida'));
+        $now = (new FixedClock())->now();
+        $viewer = $this->fixture->member($this->organizationId, Role::Viewer);
+        $pending = SolutionSuggestion::pending($this->organizationId, $incident->id(), $now);
+        $this->suggestions->save($pending);
+        self::assertTrue($this->detail($viewer, $this->organizationId, $incident->id())->suggestionInProgress);
+
+        // Una incidencia citada que ya no existe simplemente no aparece.
+        $completed = $pending->completed('modelo', new Suggestion('Causa', ['Paso']), [$solved->id(), IncidentId::generate()], $now);
+        $this->suggestions->save($completed);
+
+        $view = $this->detail($viewer, $this->organizationId, $incident->id());
+        self::assertSame($completed, $view->suggestion);
+        self::assertSame([$solved], $view->similarIncidents);
     }
 
     #[Test]
@@ -168,7 +196,7 @@ final class IncidentQueriesTest extends TestCase
 
     private function detail(UserId $actor, OrganizationId $organizationId, IncidentId $id): IncidentDetailView
     {
-        return (new GetIncidentHandler($this->fixture->access(), $this->projects, $this->incidents, $this->occurrences))(
+        return (new GetIncidentHandler($this->fixture->access(), $this->projects, $this->incidents, $this->occurrences, $this->suggestions, new FixedClock()))(
             new GetIncidentQuery($actor->value, $organizationId->value, $id->value),
         );
     }

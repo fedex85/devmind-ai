@@ -11,6 +11,10 @@ use App\Incident\Domain\Fingerprint;
 use App\Incident\Domain\Incident;
 use App\Incident\Domain\IncidentId;
 use App\Incident\Domain\IncidentStatus;
+use App\Incident\Domain\SolutionSuggestion;
+use App\Incident\Domain\SolutionSuggestions;
+use App\Incident\Domain\Suggestion;
+use App\Incident\Infrastructure\Messaging\SuggestSolutionMessage;
 use App\Incident\Infrastructure\Persistence\Doctrine\DoctrineIncidentRepository;
 use App\Organization\Domain\OrganizationId;
 use App\Organization\Domain\Role;
@@ -19,6 +23,7 @@ use App\Project\Domain\ProjectId;
 use App\Project\Infrastructure\Persistence\Doctrine\DoctrineProjectRepository;
 use App\Tests\Support\WebIntegrationTestCase;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 final class IncidentsPageTest extends WebIntegrationTestCase
 {
@@ -117,7 +122,7 @@ final class IncidentsPageTest extends WebIntegrationTestCase
         $incident = $this->incident('Pedido 42 no encontrado');
         $token = $this->csrfToken($this->detailUrl($incident), $this->detailUrl($incident).'/resolve');
 
-        $this->client->request('POST', $this->detailUrl($incident).'/resolve', ['_csrf_token' => $token]);
+        $this->client->request('POST', $this->detailUrl($incident).'/resolve', ['_csrf_token' => $token, 'resolution' => 'Se <b>validó</b> el pedido.']);
 
         self::assertResponseStatusCodeSame(303);
         self::assertStringEndsWith($this->detailUrl($incident), (string) $this->client->getResponse()->headers->get('Location'));
@@ -125,6 +130,59 @@ final class IncidentsPageTest extends WebIntegrationTestCase
         $crawler = $this->client->request('GET', $this->detailUrl($incident));
         self::assertCount(1, $crawler->filter('[data-status="resolved"]'));
         self::assertCount(0, $crawler->filter('form[action$="/resolve"]'));
+        self::assertStringContainsString('Se <b>validó</b> el pedido.', $crawler->filter('[data-resolution]')->text());
+    }
+
+    #[Test]
+    public function aDeveloperAsksForASuggestionAndSeesItInProgress(): void
+    {
+        $incident = $this->incident('Pedido 42 no encontrado');
+        $token = $this->csrfToken($this->detailUrl($incident), $this->detailUrl($incident).'/suggestion');
+
+        $this->client->request('POST', $this->detailUrl($incident).'/suggestion', ['_csrf_token' => $token]);
+
+        self::assertResponseStatusCodeSame(303);
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+        $sent = array_values($transport->getSent());
+        self::assertCount(1, $sent);
+        $message = $sent[0]->getMessage();
+        self::assertInstanceOf(SuggestSolutionMessage::class, $message);
+        self::assertSame($incident->id()->value, $message->incidentId);
+
+        $crawler = $this->client->request('GET', $this->detailUrl($incident));
+        self::assertCount(1, $crawler->filter('[data-suggestion-pending]'));
+        self::assertCount(1, $crawler->filter('form[action$="/suggestion"] button[disabled]'));
+    }
+
+    #[Test]
+    public function theSuggestionIsShownEscapedWithTheIncidentsItWasBasedOn(): void
+    {
+        $incident = $this->incident('Pedido 42 no encontrado');
+        $solved = $this->incident('Pedido perdido');
+        $now = new \DateTimeImmutable();
+        $this->suggestions()->save(SolutionSuggestion::pending($this->acme, $incident->id(), $now)
+            ->completed('modelo-x', new Suggestion('<script>alert(1)</script>', ['Primer paso', 'Segundo paso']), [$solved->id()], $now));
+
+        $crawler = $this->client->request('GET', $this->detailUrl($incident));
+
+        self::assertCount(2, $crawler->filter('[data-suggestion] ol li'));
+        self::assertStringContainsString('modelo-x', $crawler->filter('[data-suggestion]')->text());
+        self::assertCount(1, $crawler->filter('[data-suggestion] a[href="'.$this->detailUrl($solved).'"]'));
+        self::assertStringNotContainsString('<script>alert(1)</script>', (string) $this->client->getResponse()->getContent());
+    }
+
+    #[Test]
+    public function aFailedSuggestionSaysWhyAndCanBeAskedAgain(): void
+    {
+        $incident = $this->incident('Pedido 42 no encontrado');
+        $now = new \DateTimeImmutable();
+        $this->suggestions()->save(SolutionSuggestion::pending($this->acme, $incident->id(), $now)->failed('Se alcanzó el límite.', $now));
+
+        $crawler = $this->client->request('GET', $this->detailUrl($incident));
+
+        self::assertStringContainsString('Se alcanzó el límite.', $crawler->filter('[data-suggestion-error]')->text());
+        self::assertCount(0, $crawler->filter('form[action$="/suggestion"] button[disabled]'));
     }
 
     #[Test]
@@ -142,11 +200,13 @@ final class IncidentsPageTest extends WebIntegrationTestCase
 
         $crawler = $this->client->request('GET', $this->detailUrl($incident));
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('form[action$="/resolve"]'));
+        self::assertCount(0, $crawler->filter('main form'));
 
-        $token = $this->csrfToken($this->detailUrl($foreign, $other), $this->detailUrl($foreign, $other).'/resolve');
-        $this->client->request('POST', $this->detailUrl($incident).'/resolve', ['_csrf_token' => $token]);
-        self::assertResponseStatusCodeSame(403);
+        foreach (['/resolve', '/suggestion'] as $action) {
+            $token = $this->csrfToken($this->detailUrl($foreign, $other), $this->detailUrl($foreign, $other).$action);
+            $this->client->request('POST', $this->detailUrl($incident).$action, ['_csrf_token' => $token]);
+            self::assertResponseStatusCodeSame(403);
+        }
         self::assertSame(IncidentStatus::Open, $this->statusOf($incident));
     }
 
@@ -155,9 +215,12 @@ final class IncidentsPageTest extends WebIntegrationTestCase
     {
         $incident = $this->incident('Pedido 42 no encontrado');
 
-        $this->client->request('POST', $this->detailUrl($incident).'/resolve', ['_csrf_token' => 'inventado']);
+        foreach (['/resolve', '/suggestion'] as $action) {
+            $this->client->request('POST', $this->detailUrl($incident).$action, ['_csrf_token' => 'inventado']);
+            self::assertResponseStatusCodeSame(403);
+        }
 
-        self::assertResponseStatusCodeSame(403);
+        self::assertNull($this->suggestions()->ofIncident($this->acme, $incident->id()));
         self::assertSame(IncidentStatus::Open, $this->statusOf($incident));
     }
 
@@ -195,6 +258,14 @@ final class IncidentsPageTest extends WebIntegrationTestCase
         $this->entityManager->clear();
 
         return $this->repository()->ofId($this->acme, $incident->id())?->status();
+    }
+
+    private function suggestions(): SolutionSuggestions
+    {
+        $suggestions = self::getContainer()->get(SolutionSuggestions::class);
+        self::assertInstanceOf(SolutionSuggestions::class, $suggestions);
+
+        return $suggestions;
     }
 
     private function repository(): DoctrineIncidentRepository

@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Support;
 
 use App\Analysis\Domain\AnalysisReport;
-use App\Analysis\Domain\AnalysisUnavailable;
 use App\Analysis\Domain\CodeAnalyzer;
+use App\Shared\Domain\LanguageModelUnavailable;
 
 final class FakeCodeAnalyzer implements CodeAnalyzer
 {
     public string $model = 'modelo-de-prueba';
 
-    public ?AnalysisUnavailable $failure = null;
+    public ?LanguageModelUnavailable $failure = null;
 
     public int $calls = 0;
 

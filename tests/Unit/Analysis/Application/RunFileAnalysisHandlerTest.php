@@ -7,12 +7,12 @@ namespace App\Tests\Unit\Analysis\Application;
 use App\Analysis\Application\RunFileAnalysisCommand;
 use App\Analysis\Application\RunFileAnalysisHandler;
 use App\Analysis\Domain\AnalysisStatus;
-use App\Analysis\Domain\AnalysisUnavailable;
 use App\Analysis\Domain\FileAnalysis;
 use App\Identity\Domain\UserId;
 use App\Organization\Domain\OrganizationId;
 use App\Project\Domain\Project;
 use App\Project\Domain\ProjectId;
+use App\Shared\Domain\LanguageModelUnavailable;
 use App\Tests\Support\FakeCodeAnalyzer;
 use App\Tests\Support\FakeSourceFileReader;
 use App\Tests\Support\FixedClock;
@@ -96,7 +96,7 @@ final class RunFileAnalysisHandlerTest extends TestCase
     #[Test]
     public function aShortRateLimitIsRetriedLater(): void
     {
-        $this->analyzer->failure = AnalysisUnavailable::rateLimited(20);
+        $this->analyzer->failure = LanguageModelUnavailable::rateLimited(20);
 
         $this->run_();
 
@@ -109,9 +109,9 @@ final class RunFileAnalysisHandlerTest extends TestCase
     #[Test]
     public function theThirdAttemptOrALongWaitIsNotRetried(): void
     {
-        $this->analyzer->failure = AnalysisUnavailable::rateLimited(20);
+        $this->analyzer->failure = LanguageModelUnavailable::rateLimited(20);
         $this->run_(attempt: 3);
-        $this->analyzer->failure = AnalysisUnavailable::rateLimited(3600);
+        $this->analyzer->failure = LanguageModelUnavailable::rateLimited(3600);
         $this->run_();
 
         self::assertSame([], $this->queue->queued);
