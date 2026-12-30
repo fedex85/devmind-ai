@@ -40,7 +40,7 @@ make build      # construye las imágenes
 make up         # levanta php, nginx, postgres, mongo, redis y rabbitmq
 make install    # composer install
 docker compose exec php php bin/console doctrine:mongodb:schema:create --index   # índices de MongoDB
-curl http://localhost:8080/health
+curl http://localhost:8081/health
 ```
 
 Para entrar en la aplicación hace falta un usuario, y la web aún no tiene registro público. El primer usuario se crea desde la terminal (pide la contraseña de forma oculta; de 12 a 128 caracteres) y, si se indica `--organization`, queda como administrador de su primera organización:
@@ -49,7 +49,7 @@ Para entrar en la aplicación hace falta un usuario, y la web aún no tiene regi
 docker compose exec php php bin/console app:user:create tu@correo.com --organization="Mi organización"
 ```
 
-Después se entra en `http://localhost:8080/login`.
+Después se entra en `http://localhost:8081/login`.
 
 La sincronización de repositorios es asíncrona: el servicio `worker` consume la cola de RabbitMQ y se levanta con el resto del entorno. Para arrancarlo o comprobarlo por separado:
 

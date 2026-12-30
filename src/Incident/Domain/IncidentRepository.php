@@ -20,6 +20,11 @@ interface IncidentRepository
     public function ofId(OrganizationId $organizationId, IncidentId $id): ?Incident;
 
     /**
+     * @return list<Incident> las abiertas primero y, dentro de cada estado, por última aparición
+     */
+    public function ofOrganization(OrganizationId $organizationId, ?IncidentStatus $status, ?ProjectId $projectId, int $limit): array;
+
+    /**
      * Busca la incidencia y la bloquea para que nadie más la modifique a la vez. Solo dentro de una transacción.
      */
     public function lockByFingerprint(OrganizationId $organizationId, ProjectId $projectId, Fingerprint $fingerprint): ?Incident;

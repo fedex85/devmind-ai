@@ -8,6 +8,7 @@ use App\Incident\Domain\Fingerprint;
 use App\Incident\Domain\Incident;
 use App\Incident\Domain\IncidentId;
 use App\Incident\Domain\IncidentRepository;
+use App\Incident\Domain\IncidentStatus;
 use App\Organization\Domain\OrganizationId;
 use App\Project\Domain\ProjectId;
 
@@ -32,6 +33,19 @@ final class InMemoryIncidentRepository implements IncidentRepository
         $incident = $this->incidents[$id->value] ?? null;
 
         return null !== $incident && $incident->organizationId()->equals($organizationId) ? $incident : null;
+    }
+
+    public function ofOrganization(OrganizationId $organizationId, ?IncidentStatus $status, ?ProjectId $projectId, int $limit): array
+    {
+        $found = array_values(array_filter(
+            $this->incidents,
+            static fn (Incident $i): bool => $i->organizationId()->equals($organizationId)
+                && (null === $status || $i->status() === $status)
+                && (null === $projectId || $i->projectId()->equals($projectId)),
+        ));
+        usort($found, static fn (Incident $a, Incident $b): int => [$a->status()->value, $b->lastSeenAt()] <=> [$b->status()->value, $a->lastSeenAt()]);
+
+        return \array_slice($found, 0, max(0, $limit));
     }
 
     public function lockByFingerprint(OrganizationId $organizationId, ProjectId $projectId, Fingerprint $fingerprint): ?Incident
