@@ -14,6 +14,8 @@ final readonly class ErrorReport
     private const MAX_FILE = 500;
     private const MAX_TRACE = 20_000;
     private const MAX_ENVIRONMENT = 50;
+    /** El mayor entero que admite la columna de PostgreSQL. */
+    private const MAX_LINE = 2_147_483_647;
 
     private function __construct(
         public EventId $eventId,
@@ -53,7 +55,7 @@ final readonly class ErrorReport
             $exceptionClass,
             self::clean($message, self::MAX_MESSAGE),
             null === $file ? null : self::clean($file, self::MAX_FILE),
-            $line,
+            null !== $line && $line >= 1 && $line <= self::MAX_LINE ? $line : null,
             self::clean($trace, self::MAX_TRACE),
             self::clean($environment, self::MAX_ENVIRONMENT),
             $occurredAt->setTimezone(new \DateTimeZone('UTC')),
