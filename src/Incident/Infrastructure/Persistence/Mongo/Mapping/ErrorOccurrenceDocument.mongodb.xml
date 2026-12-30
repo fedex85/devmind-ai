@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mongo-mapping xmlns="http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping"
+                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                        xsi:schemaLocation="http://doctrine-project.org/schemas/odm/doctrine-mongo-mapping https://www.doctrine-project.org/schemas/odm/doctrine-mongo-mapping.xsd">
+    <document name="App\Incident\Infrastructure\Persistence\Mongo\Document\ErrorOccurrenceDocument" collection="error_occurrences">
+        <id field-name="id" strategy="auto"/>
+        <field field-name="organizationId" type="string"/>
+        <field field-name="projectId" type="string"/>
+        <field field-name="eventId" type="string"/>
+        <field field-name="fingerprint" type="string"/>
+        <field field-name="level" type="string"/>
+        <field field-name="exceptionClass" type="string"/>
+        <field field-name="message" type="string"/>
+        <field field-name="file" type="string" nullable="true"/>
+        <field field-name="line" type="int" nullable="true"/>
+        <field field-name="trace" type="string"/>
+        <field field-name="environment" type="string"/>
+        <field field-name="occurredAt" type="date_immutable"/>
+        <indexes>
+            <index name="organization_project_event" unique="true">
+                <key name="organizationId" order="asc"/>
+                <key name="projectId" order="asc"/>
+                <key name="eventId" order="asc"/>
+            </index>
+            <index name="organization_project_fingerprint">
+                <key name="organizationId" order="asc"/>
+                <key name="projectId" order="asc"/>
+                <key name="fingerprint" order="asc"/>
+                <key name="occurredAt" order="desc"/>
+            </index>
+        </indexes>
+    </document>
+</doctrine-mongo-mapping>

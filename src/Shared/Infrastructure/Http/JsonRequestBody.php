@@ -54,4 +54,26 @@ final class JsonRequestBody
 
         return $value;
     }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public static function optionalString(array $data, string $field): ?string
+    {
+        return null === ($data[$field] ?? null) ? null : self::string($data, $field);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public static function optionalInt(array $data, string $field): ?int
+    {
+        $value = $data[$field] ?? null;
+
+        if (null !== $value && !\is_int($value)) {
+            throw new \InvalidArgumentException(\sprintf('El campo "%s" debe ser un número entero.', $field));
+        }
+
+        return $value;
+    }
 }

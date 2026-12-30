@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Infrastructure\Http;
 
 use App\Git\Domain\SourceFileNotFound;
+use App\Incident\Domain\IncidentNotFound;
 use App\Organization\Domain\AccessDenied;
 use App\Project\Domain\ProjectNotFound;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -41,7 +42,9 @@ final readonly class WebExceptionSubscriber implements EventSubscriberInterface
         $error = $event->getThrowable();
         $status = match (true) {
             $error instanceof AccessDenied => Response::HTTP_FORBIDDEN,
-            $error instanceof ProjectNotFound, $error instanceof SourceFileNotFound => Response::HTTP_NOT_FOUND,
+            $error instanceof ProjectNotFound,
+            $error instanceof SourceFileNotFound,
+            $error instanceof IncidentNotFound => Response::HTTP_NOT_FOUND,
             $error instanceof HttpExceptionInterface => $error->getStatusCode(),
             default => null,
         };

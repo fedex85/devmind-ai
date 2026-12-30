@@ -7,7 +7,6 @@ namespace App\Analysis\Application;
 use App\Analysis\Domain\AnalysisJob;
 use App\Analysis\Domain\AnalysisNotQueued;
 use App\Analysis\Domain\AnalysisQueue;
-use App\Analysis\Domain\AnalysisUnavailable;
 use App\Analysis\Domain\CodeAnalyzer;
 use App\Analysis\Domain\FileAnalyses;
 use App\Analysis\Domain\FileAnalysis;
@@ -22,6 +21,7 @@ use App\Organization\Domain\OrganizationId;
 use App\Project\Domain\ProjectId;
 use App\Project\Domain\ProjectRepository;
 use App\Shared\Domain\Clock;
+use App\Shared\Domain\LanguageModelUnavailable;
 
 /**
  * Caso de uso (command) que ejecuta el worker: lee el archivo, lo analiza y guarda el resultado.
@@ -64,7 +64,7 @@ final readonly class RunFileAnalysisHandler
             $report = null !== $current->report && $current->sha === $file->sha && $current->model === $this->analyzer->model()
                 ? $current->report
                 : $this->analyzer->analyze($file->path, $file->content);
-        } catch (AnalysisUnavailable $failure) {
+        } catch (LanguageModelUnavailable $failure) {
             if ($this->retryLater($command, $current, $failure->retryAfterSeconds)) {
                 return;
             }

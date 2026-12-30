@@ -37,6 +37,10 @@ services:
         arguments:
             $minimumVersion: '%devmind.php_min_version%'
 
+    App\Health\Infrastructure\Probe\RedisProbe:
+        arguments:
+            $url: '%env(REDIS_URL)%'
+
     # Puertos -> adaptadores. Los Domain no se registran como servicios, así que el alias es explícito.
     App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
     App\Shared\Domain\TransactionManager: '@App\Shared\Infrastructure\Persistence\Doctrine\DoctrineTransactionManager'
@@ -46,19 +50,33 @@ services:
     App\Organization\Domain\MembershipRepository: '@App\Organization\Infrastructure\Persistence\Doctrine\DoctrineMembershipRepository'
     App\Project\Domain\ProjectRepository: '@App\Project\Infrastructure\Persistence\Doctrine\DoctrineProjectRepository'
     App\Project\Domain\ProjectEventLog: '@App\Project\Infrastructure\Persistence\Mongo\MongoProjectEventLog'
+    App\Incident\Domain\IncidentRepository: '@App\Incident\Infrastructure\Persistence\Doctrine\DoctrineIncidentRepository'
+    App\Incident\Domain\IngestKeyRepository: '@App\Incident\Infrastructure\Persistence\Doctrine\DoctrineIngestKeyRepository'
+    App\Incident\Domain\IngestLimiter: '@App\Incident\Infrastructure\RateLimit\SymfonyIngestLimiter'
+    App\Incident\Domain\ErrorQueue: '@App\Incident\Infrastructure\Messaging\MessengerErrorQueue'
+    App\Incident\Domain\SolutionSuggestions: '@App\Incident\Infrastructure\Persistence\Mongo\MongoSolutionSuggestions'
+    App\Incident\Domain\SuggestionQueue: '@App\Incident\Infrastructure\Messaging\MessengerSuggestionQueue'
+    App\Incident\Domain\SolutionAdvisor: '@App\Incident\Infrastructure\Ai\LanguageModelSolutionAdvisor'
+    App\Incident\Domain\ErrorOccurrences: '@App\Incident\Infrastructure\Persistence\Mongo\MongoErrorOccurrences'
     App\Analysis\Domain\FileAnalyses: '@App\Analysis\Infrastructure\Persistence\Mongo\MongoFileAnalyses'
     App\Analysis\Domain\AnalysisQueue: '@App\Analysis\Infrastructure\Messaging\MessengerAnalysisQueue'
     # Groq por defecto; Claude con AI_PROVIDER=claude (ADR 0010).
-    App\Analysis\Domain\CodeAnalyzer:
-        factory: ['@App\Analysis\Infrastructure\CodeAnalyzerFactory', 'create']
+    App\Shared\Domain\LanguageModel:
+        factory: ['@App\Shared\Infrastructure\Ai\LanguageModelFactory', 'create']
+    App\Analysis\Domain\CodeAnalyzer: '@App\Analysis\Infrastructure\LanguageModelCodeAnalyzer'
     App\Git\Domain\RepositoryReader: '@App\Git\Infrastructure\GitHub\GitHubRepositoryReader'
     App\Git\Domain\SourceFileReader: '@App\Git\Infrastructure\GitHub\GitHubSourceFileReader'
     App\Git\Domain\RepositorySnapshots: '@App\Git\Infrastructure\Persistence\Mongo\MongoRepositorySnapshots'
     App\Git\Domain\RepositorySyncQueue: '@App\Git\Infrastructure\Messaging\MessengerRepositorySyncQueue'
 
-# Las pruebas nunca llaman a GitHub para leer código.
 when@test:
     services:
+        # Las pruebas no necesitan Redis (tampoco el límite de envíos, ver framework.yaml).
+        App\Health\Infrastructure\Probe\RedisProbe:
+            tags: ['devmind.health_probe']
+            arguments:
+                $url: ''
+        # Las pruebas nunca llaman a GitHub para leer código.
         App\Tests\Support\FakeSourceFileReader:
             public: true
         App\Git\Domain\SourceFileReader: '@App\Tests\Support\FakeSourceFileReader'

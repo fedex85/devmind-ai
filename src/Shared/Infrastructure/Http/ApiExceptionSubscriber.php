@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Http;
 
+use App\Incident\Domain\ErrorNotQueued;
+use App\Incident\Domain\IngestLimitExceeded;
+use App\Incident\Domain\InvalidIngestKey;
 use App\Organization\Domain\AccessDenied;
 use App\Organization\Domain\AlreadyMember;
 use App\Organization\Domain\LastAdminRequired;
@@ -35,7 +38,10 @@ final readonly class ApiExceptionSubscriber implements EventSubscriberInterface
         $error = $event->getThrowable();
 
         $mapped = match (true) {
+            $error instanceof InvalidIngestKey => [401, $error->getMessage()],
             $error instanceof AccessDenied => [403, $error->getMessage()],
+            $error instanceof IngestLimitExceeded => [429, $error->getMessage()],
+            $error instanceof ErrorNotQueued => [503, $error->getMessage()],
             $error instanceof OrganizationAlreadyExists,
             $error instanceof ProjectAlreadyRegistered,
             $error instanceof AlreadyMember,
@@ -50,6 +56,12 @@ final readonly class ApiExceptionSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $event->setResponse(new JsonResponse(['error' => $mapped[1]], $mapped[0]));
+        $headers = match (true) {
+            $error instanceof InvalidIngestKey => ['WWW-Authenticate' => 'Bearer'],
+            $error instanceof IngestLimitExceeded => ['Retry-After' => (string) $error->retryAfterSeconds],
+            default => [],
+        };
+
+        $event->setResponse(new JsonResponse(['error' => $mapped[1]], $mapped[0], $headers));
     }
 }

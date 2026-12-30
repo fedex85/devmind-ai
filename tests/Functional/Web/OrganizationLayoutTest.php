@@ -21,6 +21,7 @@ final class OrganizationLayoutTest extends WebIntegrationTestCase
     {
         yield 'resumen' => ['', 'dashboard'];
         yield 'proyectos' => ['/projects', 'projects'];
+        yield 'incidencias' => ['/incidents', 'incidents'];
         yield 'miembros' => ['/members', 'members'];
         yield 'detalle de un proyecto' => ['/projects/{project}', 'projects'];
         yield 'calidad de un proyecto' => ['/projects/{project}/quality', 'projects'];
@@ -46,6 +47,7 @@ final class OrganizationLayoutTest extends WebIntegrationTestCase
         self::assertCount(1, $sidebar);
         self::assertSame($base, $sidebar->filter('a[data-link="dashboard"]')->attr('href'));
         self::assertSame($base.'/projects', $sidebar->filter('a[data-link="projects"]')->attr('href'));
+        self::assertSame($base.'/incidents', $sidebar->filter('a[data-link="incidents"]')->attr('href'));
         self::assertSame($base.'/members', $sidebar->filter('a[data-link="members"]')->attr('href'));
         self::assertSame($current, $sidebar->filter('a[aria-current="page"]')->attr('data-link'));
         self::assertCount(4, $sidebar->filter('[data-sidebar-stage]'));

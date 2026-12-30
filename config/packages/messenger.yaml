@@ -24,6 +24,8 @@ framework:
         routing:
             App\Git\Infrastructure\Messaging\SyncRepositoryMessage: async
             App\Analysis\Infrastructure\Messaging\AnalyzeFileMessage: async
+            App\Incident\Infrastructure\Messaging\RecordErrorMessage: async
+            App\Incident\Infrastructure\Messaging\SuggestSolutionMessage: async
 
 when@test:
     framework:

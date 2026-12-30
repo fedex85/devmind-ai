@@ -41,8 +41,7 @@ del objeto de dominio (`ProjectEvent`), de modo que el esquema documental evoluc
 No hay transacción distribuida entre PostgreSQL y MongoDB. `RegisterProjectHandler` escribe primero el dato
 transaccional (PostgreSQL) y después el evento (MongoDB). Si MongoDB fallara tras confirmar PostgreSQL, el proyecto existiría
 sin su evento de registro. Es aceptable en el MVP porque el evento es histórico y no determina el estado del negocio.
-En la Fase 7 se sustituye por eventos publicados con Symfony Messenger sobre RabbitMQ (patrón *outbox*), con reintentos e idempotencia.
-Desde la Fase 5 Messenger ya se usa para sincronizar repositorios (ADR 0008), pero el patrón *outbox* de los eventos sigue siendo trabajo de la Fase 7.
+Estaba previsto sustituirlo en la Fase 7 por el patrón *outbox*. Al llegar a ella se descartó: el ADR 0011 explica por qué.
 
 ### Revisión tras la Fase 5
 - **Transacciones en Application** mediante el puerto `TransactionManager`: crear una organización y su administrador es atómico.

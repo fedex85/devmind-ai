@@ -11,4 +11,6 @@ enum Permission: string
     case ManageMembers = 'members.manage';
     case SyncRepositories = 'repositories.sync';
     case RunAnalysis = 'analysis.run';
+    case ManageIncidents = 'incidents.manage';
+    case ManageIngestKeys = 'ingest_keys.manage';
 }
