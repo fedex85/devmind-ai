@@ -270,12 +270,6 @@ final class MembersPageTest extends WebIntegrationTestCase
     }
 
     /** Cierra la sesión actual y entra con otro usuario: `/login` redirige si ya hay sesión. */
-    private function switchUser(string $email): void
-    {
-        $this->client->request('GET', '/logout');
-        $this->logIn($email);
-    }
-
     private function memberships(): DoctrineMembershipRepository
     {
         $this->entityManager->clear();

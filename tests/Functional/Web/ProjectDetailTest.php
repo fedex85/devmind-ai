@@ -390,12 +390,6 @@ final class ProjectDetailTest extends WebIntegrationTestCase
     }
 
     /** Cierra la sesión actual y entra con otro usuario: `/login` redirige si ya hay sesión. */
-    private function switchUser(string $email): void
-    {
-        $this->client->request('GET', '/logout');
-        $this->logIn($email);
-    }
-
     private function registerProject(OrganizationId $organizationId, string $name): ProjectId
     {
         $this->apiRequest('POST', '/organizations/'.$organizationId->value.'/projects', ['name' => $name, 'repositoryUrl' => self::REPOSITORY]);

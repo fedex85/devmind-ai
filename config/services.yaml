@@ -66,6 +66,7 @@ services:
     App\Analysis\Domain\CodeAnalyzer: '@App\Analysis\Infrastructure\LanguageModelCodeAnalyzer'
     App\Git\Domain\RepositoryReader: '@App\Git\Infrastructure\GitHub\GitHubRepositoryReader'
     App\Git\Domain\SourceFileReader: '@App\Git\Infrastructure\GitHub\GitHubSourceFileReader'
+    App\Git\Domain\PullRequestReader: '@App\Git\Infrastructure\GitHub\GitHubPullRequestReader'
     App\Git\Domain\RepositorySnapshots: '@App\Git\Infrastructure\Persistence\Mongo\MongoRepositorySnapshots'
     App\Git\Domain\RepositorySyncQueue: '@App\Git\Infrastructure\Messaging\MessengerRepositorySyncQueue'
 
@@ -76,7 +77,10 @@ when@test:
             tags: ['devmind.health_probe']
             arguments:
                 $url: ''
-        # Las pruebas nunca llaman a GitHub para leer código.
+        # Las pruebas nunca llaman a GitHub para leer código ni pull requests.
+        App\Tests\Support\FakePullRequestReader:
+            public: true
+        App\Git\Domain\PullRequestReader: '@App\Tests\Support\FakePullRequestReader'
         App\Tests\Support\FakeSourceFileReader:
             public: true
         App\Git\Domain\SourceFileReader: '@App\Tests\Support\FakeSourceFileReader'

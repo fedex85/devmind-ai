@@ -24,6 +24,11 @@ final readonly class RepositoryRef implements \Stringable
         return new self($parsed->owner, $parsed->name);
     }
 
+    public function pullRequestUrl(int $number): string
+    {
+        return \sprintf('https://github.com/%s/%s/pull/%d', $this->owner, $this->name, $number);
+    }
+
     public function __toString(): string
     {
         return $this->owner.'/'.$this->name;

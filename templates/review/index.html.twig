@@ -1,0 +1,46 @@
+{% extends 'layout/organization.html.twig' %}
+
+{% set organization = organizationId %}
+{% set current = 'projects' %}
+
+{% block title %}Pull requests de {{ view.project.name }} · DevMind AI{% endblock %}
+
+{% block content %}
+    <div class="mx-auto flex max-w-4xl flex-col gap-8">
+        <div>
+            <a href="{{ path('web_project_detail', {organizationId: organizationId.value, projectId: view.project.id.value}) }}" class="text-[13px] text-ink-soft hover:text-ink">← {{ view.project.name }}</a>
+            <h1 class="font-display text-3xl font-semibold tracking-tight">Pull requests</h1>
+            <p class="mt-2 text-sm leading-relaxed text-ink-soft">Los que están abiertos ahora mismo en GitHub.</p>
+        </div>
+
+        {% if view.error %}
+            <p role="alert" class="rounded-md border border-accent-line bg-warn-bg px-4 py-3 text-sm text-warn">{{ view.error }}</p>
+        {% elseif view.pullRequests is empty %}
+            <div data-empty-state class="rounded-lg border border-dashed border-hairline px-6 py-8">
+                <p class="font-semibold">No hay ningún pull request abierto.</p>
+                <p class="mt-2 text-sm text-ink-muted">Cuando se abra uno en GitHub, aparecerá aquí al recargar la página.</p>
+            </div>
+        {% else %}
+            <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-panel">
+                {% for pullRequest in view.pullRequests %}
+                    <li data-pull-request="{{ pullRequest.number }}" class="flex flex-wrap items-start gap-x-5 gap-y-2 px-5 py-4">
+                        <div class="min-w-0 flex-[1_1_320px]">
+                            <a href="{{ view.repository.pullRequestUrl(pullRequest.number) }}" target="_blank" rel="noopener noreferrer" class="break-words text-[15px] font-medium text-ink hover:text-accent hover:underline">{{ pullRequest.title }}</a>
+                            <p class="mt-1 break-all font-mono text-xs text-ink-muted">{{ pullRequest.headBranch }} → {{ pullRequest.baseBranch }}</p>
+                        </div>
+                        {% if pullRequest.draft %}
+                            <span data-draft class="whitespace-nowrap rounded bg-panel-raised px-2 py-0.5 text-xs text-ink-soft">Borrador</span>
+                        {% endif %}
+                        <p class="text-[13px] text-ink-muted sm:text-right">
+                            #{{ pullRequest.number }}{% if pullRequest.authorName %} de {{ pullRequest.authorName }}{% endif %}<br>
+                            <time datetime="{{ pullRequest.updatedAt|date('c') }}">{{ pullRequest.updatedAt|date('Y-m-d H:i') }}</time>
+                        </p>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if view.truncated %}
+                <p data-truncated class="text-sm text-ink-muted">Se muestran los {{ view.pullRequests|length }} actualizados más recientemente.</p>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}
