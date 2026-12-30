@@ -25,6 +25,16 @@ interface IncidentRepository
     public function ofOrganization(OrganizationId $organizationId, ?IncidentStatus $status, ?ProjectId $projectId, int $limit): array;
 
     /**
+     * @return array<string, int> número de incidencias abiertas por gravedad; las gravedades sin incidencias no aparecen
+     */
+    public function openBySeverity(OrganizationId $organizationId): array;
+
+    /**
+     * @return list<Incident> abiertas, las que más se repiten primero
+     */
+    public function mostRepeatedOpen(OrganizationId $organizationId, int $limit): array;
+
+    /**
      * @return list<Incident> resueltas y con nota, de la misma organización y clase de excepción, las más recientes primero
      */
     public function solvedLike(Incident $incident, int $limit): array;

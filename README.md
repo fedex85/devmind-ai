@@ -60,11 +60,15 @@ docker compose up -d worker
 docker compose logs worker --tail 30
 ```
 
-Respuesta esperada:
+Respuesta esperada de `/health`:
 
 ```json
-{ "status": "up", "checks": { "php": { "status": "up", "detail": "" } } }
+{ "status": "up", "checks": { "mongo": { "status": "up", "detail": "" }, "php": …, "postgres": …, "rabbitmq": …, "redis": … } }
 ```
+
+## Recibir errores de otras aplicaciones
+
+Una aplicación envía sus errores a `POST /api/errors` con la clave de envío de su proyecto, que genera un administrador desde la página del proyecto. El contrato está en [`public/openapi.yaml`](public/openapi.yaml) y se sirve en `http://localhost:8081/openapi.yaml`.
 
 ## Calidad
 

@@ -37,4 +37,4 @@ Las fases siguientes (calidad con IA, pruebas, seguridad) necesitan conocer el r
 - **Sin índice único** por `(organizationId, projectId)`: el índice existe, pero no es único. Dos peticiones exactamente simultáneas aún podrían encolar dos veces y crear dos documentos; la consulta devuelve uno.
 - **MongoDB no se limpia en las pruebas web** (ver ADR 0007); las pruebas de esta fase usan identificadores únicos y vacían su propia colección.
 - **Eventos en el histórico:** `repository.synced` (con nombre, número de ramas, tags y commits, y quién lo pidió) y `repository.sync_failed` (con el mensaje para el usuario). Aparecen en la actividad reciente del dashboard.
-- **Mensajes con solo identificadores:** nada del repositorio viaja por la cola; el trabajador vuelve a leer lo que necesita. El patrón *outbox* para eventos sigue siendo trabajo de la Fase 7 (ADR 0003).
+- **Mensajes con solo identificadores:** nada del repositorio viaja por la cola; el trabajador vuelve a leer lo que necesita. El patrón *outbox* previsto para la Fase 7 se descartó (ADR 0011).

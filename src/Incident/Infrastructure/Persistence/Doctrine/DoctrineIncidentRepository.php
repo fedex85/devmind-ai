@@ -10,6 +10,7 @@ use App\Incident\Domain\IncidentAlreadyExists;
 use App\Incident\Domain\IncidentId;
 use App\Incident\Domain\IncidentRepository;
 use App\Incident\Domain\IncidentStatus;
+use App\Incident\Domain\Severity;
 use App\Organization\Domain\OrganizationId;
 use App\Project\Domain\ProjectId;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -54,6 +55,36 @@ final readonly class DoctrineIncidentRepository implements IncidentRepository
         // `open` va antes que `resolved` por orden alfabético; el id desempata para que el orden sea estable.
         return $this->entityManager->getRepository(Incident::class)
             ->findBy($criteria, ['status' => 'ASC', 'lastSeenAt' => 'DESC', 'id' => 'ASC'], $limit);
+    }
+
+    public function openBySeverity(OrganizationId $organizationId): array
+    {
+        /** @var list<array{severity: Severity, total: int|string}> $rows */
+        $rows = $this->entityManager->getRepository(Incident::class)->createQueryBuilder('i')
+            ->select('i.severity AS severity', 'COUNT(i.id) AS total')
+            ->where('i.organizationId = :organizationId')
+            ->andWhere('i.status = :status')
+            ->setParameter('organizationId', $organizationId, 'organization_id')
+            ->setParameter('status', IncidentStatus::Open)
+            ->groupBy('i.severity')
+            ->getQuery()
+            ->getResult();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[$row['severity']->value] = (int) $row['total'];
+        }
+
+        return $counts;
+    }
+
+    public function mostRepeatedOpen(OrganizationId $organizationId, int $limit): array
+    {
+        return $this->entityManager->getRepository(Incident::class)->findBy(
+            ['organizationId' => $organizationId, 'status' => IncidentStatus::Open],
+            ['occurrences' => 'DESC', 'lastSeenAt' => 'DESC', 'id' => 'ASC'],
+            $limit,
+        );
     }
 
     public function solvedLike(Incident $incident, int $limit): array
