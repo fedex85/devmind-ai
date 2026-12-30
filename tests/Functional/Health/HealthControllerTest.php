@@ -26,6 +26,7 @@ final class HealthControllerTest extends WebTestCase
         self::assertArrayHasKey('postgres', $payload['checks']);
         self::assertArrayHasKey('mongo', $payload['checks']);
         self::assertArrayHasKey('rabbitmq', $payload['checks']);
+        self::assertArrayHasKey('redis', $payload['checks']);
     }
 
     #[Test]

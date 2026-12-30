@@ -48,6 +48,24 @@ final class InMemoryIncidentRepository implements IncidentRepository
         return \array_slice($found, 0, max(0, $limit));
     }
 
+    public function openBySeverity(OrganizationId $organizationId): array
+    {
+        $counts = [];
+        foreach ($this->ofOrganization($organizationId, IncidentStatus::Open, null, \PHP_INT_MAX) as $incident) {
+            $counts[$incident->severity()->value] = ($counts[$incident->severity()->value] ?? 0) + 1;
+        }
+
+        return $counts;
+    }
+
+    public function mostRepeatedOpen(OrganizationId $organizationId, int $limit): array
+    {
+        $found = $this->ofOrganization($organizationId, IncidentStatus::Open, null, \PHP_INT_MAX);
+        usort($found, static fn (Incident $a, Incident $b): int => $b->occurrences() <=> $a->occurrences());
+
+        return \array_slice($found, 0, max(0, $limit));
+    }
+
     public function solvedLike(Incident $incident, int $limit): array
     {
         $found = array_values(array_filter(

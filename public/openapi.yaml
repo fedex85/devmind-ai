@@ -1,0 +1,165 @@
+# Se escribe a mano. tests/Integration/OpenApiContractTest.php avisa si se separa del código.
+openapi: 3.1.0
+info:
+  title: DevMind AI
+  version: 0.7.0
+  description: >-
+    API para que otras aplicaciones envíen sus errores a DevMind AI. Los errores repetidos se agrupan en una incidencia.
+servers:
+  - url: /
+paths:
+  /api/errors:
+    post:
+      operationId: sendError
+      summary: Envía un error
+      description: >-
+        El error se acepta y se procesa en segundo plano. Se admiten 120 envíos por minuto y clave, y 64 KB por envío;
+        un envío con datos incorrectos también cuenta para el límite.
+      tags: [Errores]
+      security:
+        - ingestKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ErrorReport'
+            examples:
+              minimo:
+                summary: Lo imprescindible
+                value: { class: App\OrderNotFound, message: Pedido 42 no encontrado }
+              completo:
+                summary: Todos los campos
+                value:
+                  eventId: 0197f3c2-6b1e-7a54-9c3d-2f8e5b7a1d40
+                  level: critical
+                  class: App\OrderNotFound
+                  message: Pedido 42 no encontrado
+                  file: src/Order.php
+                  line: 12
+                  trace: '#0 src/Order.php(12): App\Orders->find()'
+                  environment: production
+                  occurredAt: '2026-12-30T10:00:00+01:00'
+      responses:
+        202:
+          description: Error aceptado. Se guardará en segundo plano.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [eventId]
+                properties:
+                  eventId:
+                    type: string
+                    format: uuid
+                    description: El que se envió o, si no se envió ninguno, uno nuevo.
+        400:
+          description: El cuerpo no es un objeto JSON válido.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } }
+        401:
+          description: La clave de envío falta, no existe o se revocó.
+          headers:
+            WWW-Authenticate:
+              schema: { type: string, const: Bearer }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } }
+        413:
+          description: El cuerpo ocupa más de 64 KB.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } }
+        415:
+          description: El cuerpo no se envió como application/json.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } }
+        422:
+          description: Falta un campo obligatorio o alguno no es válido.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } }
+        429:
+          description: Se superó el límite de envíos de la clave.
+          headers:
+            Retry-After:
+              description: Segundos que hay que esperar.
+              schema: { type: integer, minimum: 1 }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } }
+        503:
+          description: No se pudo aceptar el error ahora mismo. Se puede reintentar con el mismo eventId.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  /health:
+    get:
+      operationId: getHealth
+      summary: Estado de la aplicación y sus dependencias
+      tags: [Estado]
+      security: []
+      responses:
+        200:
+          description: Todo funciona.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } }
+        503:
+          description: Falla al menos una dependencia.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } }
+components:
+  securitySchemes:
+    ingestKey:
+      type: http
+      scheme: bearer
+      description: Clave de envío del proyecto. La genera un administrador en la página del proyecto, y solo sirve para enviar errores.
+  schemas:
+    ErrorReport:
+      type: object
+      description: >-
+        Los textos más largos que el límite de su campo se recortan. Las contraseñas, tokens y correos que se reconocen
+        se ocultan antes de guardar. Un campo opcional con valor null equivale a no enviarlo.
+      required: [class, message]
+      properties:
+        eventId:
+          type: [string, 'null']
+          format: uuid
+          description: Identifica el envío. Repetirlo con el mismo eventId no cuenta dos veces.
+        level:
+          type: [string, 'null']
+          enum: [emergency, alert, critical, error, warning, notice, info, debug, null]
+          default: error
+          description: Nivel de PSR-3. De él sale la gravedad de la incidencia.
+        class:
+          type: string
+          minLength: 1
+          description: Clase de la excepción. Hasta 255 caracteres.
+        message:
+          type: string
+          description: Hasta 1000 caracteres.
+        file:
+          type: [string, 'null']
+          description: Archivo donde ocurrió. Hasta 500 caracteres.
+        line:
+          type: [integer, 'null']
+          description: Un número de línea imposible se ignora.
+        trace:
+          type: [string, 'null']
+          description: Traza de la excepción. Hasta 20000 caracteres.
+        environment:
+          type: [string, 'null']
+          default: production
+          description: Hasta 50 caracteres.
+        occurredAt:
+          type: [string, 'null']
+          format: date-time
+          description: Cuándo ocurrió, con zona horaria y como mucho hace 30 días. Si no se envía, el momento de recibirlo.
+    Problem:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, description: Explicación para una persona. }
+    Health:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { $ref: '#/components/schemas/Status' }
+        checks:
+          type: object
+          description: Una entrada por dependencia (php, postgres, mongo, redis, rabbitmq).
+          additionalProperties:
+            type: object
+            required: [status, detail]
+            properties:
+              status: { $ref: '#/components/schemas/Status' }
+              detail: { type: string }
+    Status:
+      type: string
+      enum: [up, down]

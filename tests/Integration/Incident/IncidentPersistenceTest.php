@@ -128,6 +128,36 @@ final class IncidentPersistenceTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function summarizesTheOpenIncidentsOfAnOrganization(): void
+    {
+        $repository = new DoctrineIncidentRepository($this->entityManager);
+        self::assertSame([], $repository->openBySeverity($this->organizationId));
+        $save = function (string $message, string $level, int $occurrences, bool $resolved = false, ?OrganizationId $organizationId = null) use ($repository): string {
+            $report = ErrorReports::at('2026-12-28T10:00:00+00:00', $level, $message);
+            $incident = Incident::open(IncidentId::generate(), $organizationId ?? $this->organizationId, $this->projectId, Fingerprint::ofReport($report), $report, $occurrences);
+            if ($resolved) {
+                $incident->resolve(new \DateTimeImmutable('2026-12-28T12:00:00+00:00'));
+            }
+            $repository->save($incident);
+
+            return $incident->id()->value;
+        };
+        $few = $save('Pocas', 'critical', 2);
+        $many = $save('Muchas', 'error', 40);
+        $save('Alguna', 'error', 1);
+        $save('Resuelta', 'critical', 99, resolved: true);
+        $save('Ajena', 'critical', 99, organizationId: OrganizationId::generate());
+
+        $counts = $repository->openBySeverity($this->organizationId);
+        ksort($counts);
+        self::assertSame(['critical' => 1, 'high' => 2], $counts);
+        self::assertSame([$many, $few], array_map(
+            static fn (Incident $incident): string => $incident->id()->value,
+            $repository->mostRepeatedOpen($this->organizationId, 2),
+        ));
+    }
+
+    #[Test]
     public function twoEqualIncidentsAtOnceAreReportedAsADomainError(): void
     {
         $repository = new DoctrineIncidentRepository($this->entityManager);

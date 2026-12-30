@@ -94,6 +94,35 @@
             {% endfor %}
         </section>
 
+        <section aria-label="Incidencias abiertas" class="rounded-xl border border-line bg-panel p-5">
+            <div class="mb-3 flex items-baseline justify-between gap-3">
+                <h2 class="text-base font-semibold">Incidencias abiertas</h2>
+                <a data-link="incidents-all" href="{{ path('web_incidents_index', {organizationId: organizationId}) }}" class="text-sm text-accent hover:underline">Ver todas</a>
+            </div>
+            {% if incidents.open == 0 %}
+                <p data-no-incidents class="border-t border-line pt-4 text-sm text-ink-soft">No hay ninguna incidencia abierta. Para recibir los errores de una aplicación, un administrador debe generar la clave de envío de su proyecto.</p>
+            {% else %}
+                <div class="flex flex-wrap gap-x-10 gap-y-4">
+                    <dl class="flex flex-none gap-8">
+                        <div><dd data-value="open-incidents" class="text-[28px] font-semibold tabular-nums">{{ incidents.open }}</dd><dt class="text-[13px] text-ink-soft">{{ incidents.open == 1 ? 'abierta' : 'abiertas' }}</dt></div>
+                        <div><dd data-value="critical-incidents" class="text-[28px] font-semibold tabular-nums {{ incidents.critical > 0 ? 'text-danger' }}">{{ incidents.critical }}</dd><dt class="text-[13px] text-ink-soft">{{ incidents.critical == 1 ? 'crítica' : 'críticas' }}</dt></div>
+                    </dl>
+                    <div class="min-w-0 flex-[1_1_320px]">
+                        <h3 class="mb-2 text-[13px] text-ink-soft">Las que más se repiten</h3>
+                        <ol>
+                            {% for incident in incidents.mostRepeated %}
+                                <li data-incident="{{ incident.id.value }}" class="flex items-center gap-3 border-t border-line py-2.5 text-sm">
+                                    <a href="{{ path('web_incident_detail', {organizationId: organizationId, incidentId: incident.id.value}) }}" class="line-clamp-2 min-w-0 flex-1 break-words text-ink hover:text-accent hover:underline">{{ incident.message ?: incident.exceptionClass }}</a>
+                                    {{ include('incident/_severity.html.twig', {severity: incident.severity}, with_context = false) }}
+                                    <span class="whitespace-nowrap text-right tabular-nums text-ink-muted">{{ incident.occurrences }} {{ incident.occurrences == 1 ? 'vez' : 'veces' }}</span>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    </div>
+                </div>
+            {% endif %}
+        </section>
+
         {% if activity.hasData %}
             <div class="flex flex-wrap gap-4">
                 <section aria-label="Commits recientes por día" class="min-w-0 flex-[3_1_480px] rounded-xl border border-line bg-panel p-5">
