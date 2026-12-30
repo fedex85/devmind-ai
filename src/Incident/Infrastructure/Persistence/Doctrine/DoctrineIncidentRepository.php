@@ -56,6 +56,28 @@ final readonly class DoctrineIncidentRepository implements IncidentRepository
             ->findBy($criteria, ['status' => 'ASC', 'lastSeenAt' => 'DESC', 'id' => 'ASC'], $limit);
     }
 
+    public function solvedLike(Incident $incident, int $limit): array
+    {
+        /** @var list<Incident> $solved */
+        $solved = $this->entityManager->getRepository(Incident::class)->createQueryBuilder('i')
+            ->where('i.organizationId = :organizationId')
+            ->andWhere('i.exceptionClass = :exceptionClass')
+            ->andWhere('i.status = :status')
+            ->andWhere('i.resolution IS NOT NULL')
+            ->andWhere('i.id <> :id')
+            ->setParameter('organizationId', $incident->organizationId(), 'organization_id')
+            ->setParameter('exceptionClass', $incident->exceptionClass())
+            ->setParameter('status', IncidentStatus::Resolved)
+            ->setParameter('id', $incident->id(), 'incident_id')
+            ->orderBy('i.lastSeenAt', 'DESC')
+            ->addOrderBy('i.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        return $solved;
+    }
+
     public function lockByFingerprint(OrganizationId $organizationId, ProjectId $projectId, Fingerprint $fingerprint): ?Incident
     {
         $incident = $this->entityManager->getRepository(Incident::class)->createQueryBuilder('i')

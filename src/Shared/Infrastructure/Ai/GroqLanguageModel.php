@@ -2,31 +2,26 @@
 
 declare(strict_types=1);
 
-namespace App\Analysis\Infrastructure\Groq;
+namespace App\Shared\Infrastructure\Ai;
 
-use App\Analysis\Domain\AnalysisReport;
-use App\Analysis\Domain\AnalysisUnavailable;
-use App\Analysis\Domain\CodeAnalyzer;
-use App\Analysis\Infrastructure\AnalysisPrompt;
-use App\Analysis\Infrastructure\AnalysisReportParser;
+use App\Shared\Domain\LanguageModel;
+use App\Shared\Domain\LanguageModelUnavailable;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Análisis con un modelo abierto servido por Groq (API compatible con la de OpenAI).
+ * Modelo abierto servido por Groq (API compatible con la de OpenAI).
  */
-final readonly class GroqCodeAnalyzer implements CodeAnalyzer
+final readonly class GroqLanguageModel implements LanguageModel
 {
     private const URL = 'https://api.groq.com/openai/v1/chat/completions';
 
-    /** Junto con el archivo (12.000 bytes) debe caber en el límite de tokens por minuto del plan gratuito. */
+    /** Junto con la petición (un archivo de 12.000 bytes) debe caber en el límite de tokens por minuto del plan gratuito. */
     private const MAX_OUTPUT_TOKENS = 2500;
 
     public function __construct(
         private HttpClientInterface $http,
-        private AnalysisPrompt $prompt,
-        private AnalysisReportParser $parser,
         #[Autowire(env: 'GROQ_API_KEY')]
         #[\SensitiveParameter]
         private string $apiKey,
@@ -35,15 +30,15 @@ final readonly class GroqCodeAnalyzer implements CodeAnalyzer
     ) {
     }
 
-    public function model(): string
+    public function name(): string
     {
         return $this->model;
     }
 
-    public function analyze(string $path, string $code): AnalysisReport
+    public function ask(string $system, string $user, string $schemaName, array $schema): string
     {
         if ('' === $this->apiKey) {
-            throw AnalysisUnavailable::notConfigured();
+            throw LanguageModelUnavailable::notConfigured();
         }
 
         try {
@@ -52,8 +47,8 @@ final readonly class GroqCodeAnalyzer implements CodeAnalyzer
                 'json' => [
                     'model' => $this->model,
                     'messages' => [
-                        ['role' => 'system', 'content' => $this->prompt->system()],
-                        ['role' => 'user', 'content' => $this->prompt->user($path, $code)],
+                        ['role' => 'system', 'content' => $system],
+                        ['role' => 'user', 'content' => $user],
                     ],
                     'reasoning_effort' => 'low',
                     'include_reasoning' => false,
@@ -61,7 +56,7 @@ final readonly class GroqCodeAnalyzer implements CodeAnalyzer
                     'max_completion_tokens' => self::MAX_OUTPUT_TOKENS,
                     'response_format' => [
                         'type' => 'json_schema',
-                        'json_schema' => ['name' => 'code_analysis', 'strict' => true, 'schema' => $this->prompt->schema()],
+                        'json_schema' => ['name' => $schemaName, 'strict' => true, 'schema' => $schema],
                     ],
                 ],
                 'timeout' => 30,
@@ -73,21 +68,21 @@ final readonly class GroqCodeAnalyzer implements CodeAnalyzer
             if (429 === $status) {
                 $retryAfter = $response->getHeaders(false)['retry-after'][0] ?? null;
 
-                throw AnalysisUnavailable::rateLimited(is_numeric($retryAfter) ? (int) ceil((float) $retryAfter) : null);
+                throw LanguageModelUnavailable::rateLimited(is_numeric($retryAfter) ? (int) ceil((float) $retryAfter) : null);
             }
 
             if (413 === $status) {
-                throw AnalysisUnavailable::tooLarge();
+                throw LanguageModelUnavailable::tooLarge();
             }
 
             if (200 !== $status) {
-                throw AnalysisUnavailable::create();
+                throw LanguageModelUnavailable::create();
             }
 
             $data = $response->toArray(false);
         } catch (ExceptionInterface) {
             // No se encadena el fallo original: podría llevar la URL o las cabeceras.
-            throw AnalysisUnavailable::create();
+            throw LanguageModelUnavailable::create();
         }
 
         $choices = $data['choices'] ?? null;
@@ -97,9 +92,9 @@ final readonly class GroqCodeAnalyzer implements CodeAnalyzer
 
         // 'length' indica una respuesta cortada: el JSON estaría incompleto.
         if (!\is_array($choice) || 'stop' !== ($choice['finish_reason'] ?? null) || !\is_string($content)) {
-            throw AnalysisUnavailable::invalidAnswer();
+            throw LanguageModelUnavailable::invalidAnswer();
         }
 
-        return $this->parser->parse($content, \count(AnalysisPrompt::lines($code)));
+        return $content;
     }
 }

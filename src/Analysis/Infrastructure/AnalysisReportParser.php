@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Analysis\Infrastructure;
 
 use App\Analysis\Domain\AnalysisReport;
-use App\Analysis\Domain\AnalysisUnavailable;
 use App\Analysis\Domain\Finding;
 use App\Analysis\Domain\Severity;
+use App\Shared\Domain\LanguageModelUnavailable;
 
 /**
  * Valida el JSON que devuelve un modelo antes de convertirlo en un informe: no es de fiar.
@@ -24,24 +24,24 @@ final readonly class AnalysisReportParser
         $data = json_decode($json, true);
 
         if (!\is_array($data)) {
-            throw AnalysisUnavailable::invalidAnswer();
+            throw LanguageModelUnavailable::invalidAnswer();
         }
 
         $score = $data['score'] ?? null;
         $items = $data['findings'] ?? null;
 
         if (!\is_int($score) || $score < 0 || $score > 100 || !\is_array($items)) {
-            throw AnalysisUnavailable::invalidAnswer();
+            throw LanguageModelUnavailable::invalidAnswer();
         }
 
         $findings = [];
 
         foreach (\array_slice(array_values($items), 0, self::MAX_FINDINGS) as $item) {
             if (!\is_array($item)) {
-                throw AnalysisUnavailable::invalidAnswer();
+                throw LanguageModelUnavailable::invalidAnswer();
             }
 
-            $severity = Severity::tryFrom(self::text($item, 'severity')) ?? throw AnalysisUnavailable::invalidAnswer();
+            $severity = Severity::tryFrom(self::text($item, 'severity')) ?? throw LanguageModelUnavailable::invalidAnswer();
             $line = $item['line'] ?? null;
 
             $findings[] = new Finding(
@@ -63,6 +63,6 @@ final readonly class AnalysisReportParser
     {
         $value = $data[$key] ?? null;
 
-        return \is_string($value) ? $value : throw AnalysisUnavailable::invalidAnswer();
+        return \is_string($value) ? $value : throw LanguageModelUnavailable::invalidAnswer();
     }
 }

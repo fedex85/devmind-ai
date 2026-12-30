@@ -10,6 +10,7 @@ final readonly class ResolveIncidentCommand
         public string $actorId,
         public string $organizationId,
         public string $incidentId,
+        public ?string $resolution = null,
     ) {
     }
 }

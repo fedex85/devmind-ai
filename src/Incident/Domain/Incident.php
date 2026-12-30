@@ -15,6 +15,8 @@ use App\Project\Domain\ProjectId;
  */
 class Incident
 {
+    private const MAX_RESOLUTION = 1000;
+
     private function __construct(
         private IncidentId $id,
         private OrganizationId $organizationId,
@@ -30,6 +32,7 @@ class Incident
         private \DateTimeImmutable $firstSeenAt,
         private \DateTimeImmutable $lastSeenAt,
         private ?\DateTimeImmutable $resolvedAt = null,
+        private ?string $resolution = null,
     ) {
     }
 
@@ -86,7 +89,10 @@ class Incident
         }
     }
 
-    public function resolve(\DateTimeImmutable $at): void
+    /**
+     * @param string|null $resolution cómo se resolvió; sin nota se conserva la que hubiera de una vez anterior
+     */
+    public function resolve(\DateTimeImmutable $at, ?string $resolution = null): void
     {
         if (IncidentStatus::Resolved === $this->status) {
             return;
@@ -94,6 +100,11 @@ class Incident
 
         $this->status = IncidentStatus::Resolved;
         $this->resolvedAt = $at;
+
+        $resolution = mb_substr(trim(SensitiveData::redact(str_replace("\0", ' ', $resolution ?? ''))), 0, self::MAX_RESOLUTION);
+        if ('' !== $resolution) {
+            $this->resolution = $resolution;
+        }
     }
 
     public function id(): IncidentId
@@ -164,5 +175,11 @@ class Incident
     public function resolvedAt(): ?\DateTimeImmutable
     {
         return $this->resolvedAt;
+    }
+
+    /** Cómo se resolvió la última vez que alguien lo explicó; se conserva si se reabre. */
+    public function resolution(): ?string
+    {
+        return $this->resolution;
     }
 }

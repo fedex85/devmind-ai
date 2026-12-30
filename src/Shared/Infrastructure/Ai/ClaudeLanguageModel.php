@@ -2,35 +2,30 @@
 
 declare(strict_types=1);
 
-namespace App\Analysis\Infrastructure\Claude;
+namespace App\Shared\Infrastructure\Ai;
 
-use App\Analysis\Domain\AnalysisReport;
-use App\Analysis\Domain\AnalysisUnavailable;
-use App\Analysis\Domain\CodeAnalyzer;
-use App\Analysis\Infrastructure\AnalysisPrompt;
-use App\Analysis\Infrastructure\AnalysisReportParser;
+use App\Shared\Domain\LanguageModel;
+use App\Shared\Domain\LanguageModelUnavailable;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Análisis con la API de Claude. Es el proveedor previsto para un uso real, pero es de pago: por defecto
+ * API de Claude. Es el proveedor previsto para un uso real, pero es de pago: por defecto
  * se usa Groq. Solo se ha probado con HTTP simulado, nunca contra la API real (ADR 0010).
  */
-final readonly class ClaudeCodeAnalyzer implements CodeAnalyzer
+final readonly class ClaudeLanguageModel implements LanguageModel
 {
     private const URL = 'https://api.anthropic.com/v1/messages';
 
     /** Con esta versión, enviar `temperature` es un error 400. */
     private const API_VERSION = '2026-10-21';
 
-    /** Incluye los tokens de razonamiento del modelo, no solo los del informe. */
+    /** Incluye los tokens de razonamiento del modelo, no solo los de la respuesta. */
     private const MAX_OUTPUT_TOKENS = 8000;
 
     public function __construct(
         private HttpClientInterface $http,
-        private AnalysisPrompt $prompt,
-        private AnalysisReportParser $parser,
         #[Autowire(env: 'CLAUDE_API_KEY')]
         #[\SensitiveParameter]
         private string $apiKey,
@@ -39,15 +34,15 @@ final readonly class ClaudeCodeAnalyzer implements CodeAnalyzer
     ) {
     }
 
-    public function model(): string
+    public function name(): string
     {
         return $this->model;
     }
 
-    public function analyze(string $path, string $code): AnalysisReport
+    public function ask(string $system, string $user, string $schemaName, array $schema): string
     {
         if ('' === $this->apiKey) {
-            throw AnalysisUnavailable::notConfigured();
+            throw LanguageModelUnavailable::notConfigured();
         }
 
         try {
@@ -56,10 +51,10 @@ final readonly class ClaudeCodeAnalyzer implements CodeAnalyzer
                 'json' => [
                     'model' => $this->model,
                     'max_tokens' => self::MAX_OUTPUT_TOKENS,
-                    'system' => $this->prompt->system(),
-                    'messages' => [['role' => 'user', 'content' => $this->prompt->user($path, $code)]],
+                    'system' => $system,
+                    'messages' => [['role' => 'user', 'content' => $user]],
                     'output_config' => [
-                        'format' => ['type' => 'json_schema', 'schema' => $this->prompt->schema()],
+                        'format' => ['type' => 'json_schema', 'schema' => $schema],
                     ],
                 ],
                 'timeout' => 90,
@@ -69,32 +64,32 @@ final readonly class ClaudeCodeAnalyzer implements CodeAnalyzer
             $status = $response->getStatusCode();
 
             if (429 === $status) {
-                // Sin `retry-after` (por ejemplo, tope de gasto agotado) el análisis no se reintenta solo.
+                // Sin `retry-after` (por ejemplo, tope de gasto agotado) la petición no se reintenta sola.
                 $retryAfter = $response->getHeaders(false)['retry-after'][0] ?? null;
 
-                throw AnalysisUnavailable::rateLimited(is_numeric($retryAfter) ? (int) ceil((float) $retryAfter) : null);
+                throw LanguageModelUnavailable::rateLimited(is_numeric($retryAfter) ? (int) ceil((float) $retryAfter) : null);
             }
 
             if (413 === $status) {
-                throw AnalysisUnavailable::tooLarge();
+                throw LanguageModelUnavailable::tooLarge();
             }
 
             if (200 !== $status) {
-                throw AnalysisUnavailable::create();
+                throw LanguageModelUnavailable::create();
             }
 
             $data = $response->toArray(false);
         } catch (ExceptionInterface) {
             // No se encadena el fallo original: podría llevar la URL o las cabeceras.
-            throw AnalysisUnavailable::create();
+            throw LanguageModelUnavailable::create();
         }
 
         // Cualquier otro motivo (max_tokens, refusal...) puede traer un JSON incompleto o fuera del esquema.
         if ('end_turn' !== ($data['stop_reason'] ?? null)) {
-            throw AnalysisUnavailable::invalidAnswer();
+            throw LanguageModelUnavailable::invalidAnswer();
         }
 
-        return $this->parser->parse(self::text($data['content'] ?? null), \count(AnalysisPrompt::lines($code)));
+        return self::text($data['content'] ?? null);
     }
 
     /**
@@ -108,6 +103,6 @@ final readonly class ClaudeCodeAnalyzer implements CodeAnalyzer
             }
         }
 
-        throw AnalysisUnavailable::invalidAnswer();
+        throw LanguageModelUnavailable::invalidAnswer();
     }
 }

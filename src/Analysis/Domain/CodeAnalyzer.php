@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Analysis\Domain;
 
+use App\Shared\Domain\LanguageModelUnavailable;
+
 /**
  * Puerto de salida: análisis de calidad de un archivo por un modelo de IA.
  */
@@ -13,7 +15,7 @@ interface CodeAnalyzer
     public function model(): string;
 
     /**
-     * @throws AnalysisUnavailable
+     * @throws LanguageModelUnavailable
      */
     public function analyze(string $path, string $code): AnalysisReport;
 }
