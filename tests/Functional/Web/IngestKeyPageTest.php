@@ -44,6 +44,7 @@ final class IngestKeyPageTest extends WebIntegrationTestCase
 
         $crawler = $this->client->request('GET', $this->pageUrl());
         self::assertCount(0, $crawler->filter('[data-secret]'));
+        self::assertCount(1, $crawler->filter('a[href="/openapi.yaml"]'));
         self::assertStringNotContainsString($secret, (string) $this->client->getResponse()->getContent());
         self::assertStringContainsString(substr($secret, -4), $crawler->filter('[data-key-hint]')->text());
     }

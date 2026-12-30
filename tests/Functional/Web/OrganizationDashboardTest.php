@@ -15,11 +15,16 @@ use App\Git\Domain\CommitSummary;
 use App\Git\Domain\RepositorySnapshot;
 use App\Git\Infrastructure\Persistence\Mongo\Document\RepositorySnapshotDocument;
 use App\Git\Infrastructure\Persistence\Mongo\MongoRepositorySnapshots;
+use App\Incident\Domain\Fingerprint;
+use App\Incident\Domain\Incident;
+use App\Incident\Domain\IncidentId;
+use App\Incident\Infrastructure\Persistence\Doctrine\DoctrineIncidentRepository;
 use App\Organization\Domain\OrganizationId;
 use App\Organization\Domain\Role;
 use App\Project\Domain\ProjectEvent;
 use App\Project\Domain\ProjectId;
 use App\Project\Infrastructure\Persistence\Mongo\MongoProjectEventLog;
+use App\Tests\Support\ErrorReports;
 use App\Tests\Support\WebIntegrationTestCase;
 use Doctrine\ODM\MongoDB\DocumentManager;
 use Doctrine\Persistence\ManagerRegistry;
@@ -216,6 +221,45 @@ final class OrganizationDashboardTest extends WebIntegrationTestCase
         self::assertSame('2', trim($crawler->filter('[data-stage="quality"] [data-value="high-findings"]')->text()));
         self::assertCount(1, $crawler->filter(\sprintf('[data-project="%s"] [data-quality-bar="on"]', $analyzed->value)));
         self::assertCount(0, $crawler->filter(\sprintf('[data-project="%s"] [data-quality-bar="on"]', $never->value)));
+    }
+
+    #[Test]
+    public function theOpenIncidentsAreCountedAndTheMostRepeatedComeFirst(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Viewer);
+        $repository = new DoctrineIncidentRepository($this->entityManager);
+        $ids = [];
+        foreach ([['Una <b>rara</b>', 'critical', 1], ['Habitual', 'error', 40]] as [$message, $level, $occurrences]) {
+            $report = ErrorReports::at('2026-12-28T10:00:00+00:00', $level, $message);
+            $incident = Incident::open(IncidentId::generate(), $acme, ProjectId::generate(), Fingerprint::ofReport($report), $report, $occurrences);
+            $repository->save($incident);
+            $ids[] = $incident->id()->value;
+        }
+        $this->logIn('ana@example.com');
+
+        $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
+
+        $section = $crawler->filter('section[aria-label="Incidencias abiertas"]');
+        self::assertSame('2', trim($section->filter('[data-value="open-incidents"]')->text()));
+        self::assertSame('1', trim($section->filter('[data-value="critical-incidents"]')->text()));
+        self::assertSame([$ids[1], $ids[0]], $section->filter('[data-incident]')->extract(['data-incident']));
+        self::assertSame('/app/organizations/'.$acme->value.'/incidents/'.$ids[1], $section->filter('[data-incident] a')->first()->attr('href'));
+        self::assertStringNotContainsString('<b>rara</b>', (string) $this->client->getResponse()->getContent());
+    }
+
+    #[Test]
+    public function withoutOpenIncidentsTheDashboardSaysSo(): void
+    {
+        $ana = $this->registerUser('ana@example.com');
+        $acme = $this->createOrganization('acme');
+        $this->addMember($acme, $ana, Role::Admin);
+        $this->logIn('ana@example.com');
+
+        $crawler = $this->client->request('GET', '/app/organizations/'.$acme->value);
+
+        self::assertCount(1, $crawler->filter('[data-no-incidents]'));
     }
 
     #[Test]
